@@ -1750,7 +1750,7 @@ public sealed partial class MainWindow : Window
             case OmlConsoleType.Rdp when node.RdpPort is { } rdpPort:
                 OpenSession(new SessionProfile { Name = $"{labLink.LabName}/{node.Name}", Folder = "OML Labs", Protocol = ProtocolKind.Rdp, Host = omlHostName, Port = rdpPort });
                 break;
-            case OmlConsoleType.Telnet or OmlConsoleType.Ssh when node.ConsolePort is { } consolePort:
+            case OmlConsoleType.Telnet or OmlConsoleType.Ssh when node.TelnetEndpointPort is { } consolePort:
                 OpenSession(new SessionProfile
                 {
                     Name = $"{labLink.LabName}/{node.Name}", Folder = "OML Labs",

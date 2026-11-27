@@ -25,6 +25,10 @@ public sealed partial class OmlNodeDialog : ContentDialog
         PrimaryButtonClick += (_, _) => { Result = _valid; LabLink = _validLab; };
         SecondaryButtonClick += (_, _) => Result = _valid;
         if (!string.IsNullOrWhiteSpace(initialLink)) LinkBox.Text = initialLink;
+        // A link handed to the app (clicking oml-terminal:// in the browser, or on the command line) is set before the dialog
+        // is shown, and the dialog's own button state is applied after that - leaving "Connect" disabled with a link already
+        // in the box. Re-validate once the dialog is actually open so a pre-filled link works exactly like a pasted one.
+        Opened += (_, _) => Validate();
     }
 
     private async void Paste_Click(object sender, RoutedEventArgs e)
@@ -37,7 +41,9 @@ public sealed partial class OmlNodeDialog : ContentDialog
         catch { }
     }
 
-    private void LinkBox_TextChanged(object sender, TextChangedEventArgs e)
+    private void LinkBox_TextChanged(object sender, TextChangedEventArgs e) => Validate();
+
+    private void Validate()
     {
         _valid = null;
         _validLab = null;

@@ -56,14 +56,15 @@ public sealed class OmlLabsClient(OmlHostCertStore? certStore = null) : IDisposa
                 ConsolePort: IntOrNull(el, "console_port"),
                 VncPort: IntOrNull(el, "vnc_port"),
                 VncWsPort: IntOrNull(el, "vnc_ws_port"),
-                RdpPort: IntOrNull(el, "rdp_port")));
+                RdpPort: IntOrNull(el, "rdp_port"),
+                TelnetPort: IntOrNull(el, "telnet_port")));
         }
         return nodes;
     }
 
     private static OmlConsoleType ParseConsoleType(string? s) => s?.ToLowerInvariant() switch
     {
-        "telnet" => OmlConsoleType.Telnet,
+        "telnet" or "html5" => OmlConsoleType.Telnet,
         "vnc" => OmlConsoleType.Vnc,
         "rdp" => OmlConsoleType.Rdp,
         "ssh" => OmlConsoleType.Ssh,

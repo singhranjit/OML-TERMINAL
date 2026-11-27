@@ -8,6 +8,8 @@ All notable changes to OML Terminal. Downloads: [omllabs.com/downloads](https://
 - **Layout and rendering on small windows (Windows):** tool tabs now keep their designed layout and scroll when the window is smaller than that, instead of fields overlapping, columns collapsing and buttons running off the edge.
 - The X-server button no longer overlaps the window buttons on narrow windows.
 - The sidebar defaults to about 30% of the window (210-290 px) and its labels no longer clip at the minimum width.
+- **OML Labs connections:** running nodes whose console type is `html5` (the platform's default for routers and switches, such as Cisco IOSv) were shown as "N/A" and could not be connected. They now open as a telnet console on the lab's `telnet_port`, the externally reachable port; the app previously dialled the internal `console_port`, which is refused from outside.
+- **OML Labs links:** a lab link opened from the browser or the command line pre-filled the dialog but left the buttons disabled until you retyped the link. It now validates as soon as the dialog opens.
 
 ## 1.1.1 - 2026-11-22
 
