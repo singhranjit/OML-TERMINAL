@@ -136,7 +136,7 @@ public sealed partial class MainWindow : Window
         _sidebarWidth = _vm.Settings.SidebarWidth;
         _sidebarHidden = _vm.Settings.SidebarHidden;
         ApplySidebar();
-        RootGrid.SizeChanged += (_, _) => { ApplySidebar(); XServerButton.Visibility = RootGrid.ActualWidth < 860 ? Visibility.Collapsed : Visibility.Visible; };
+        RootGrid.SizeChanged += (_, _) => { ApplySidebar(); XServerButton.Visibility = RootGrid.ActualWidth < 860 ? Visibility.Collapsed : Visibility.Visible; QuickConnectBox.Visibility = RootGrid.ActualWidth < 760 ? Visibility.Collapsed : Visibility.Visible; };
         SidebarSplitter.Dragged += d =>
         {
             if (_sidebarHidden) { _sidebarHidden = false; _sidebarWidth = SidebarMin; }
@@ -180,8 +180,11 @@ public sealed partial class MainWindow : Window
         ThemeManager.Changed += ApplyChromeTheme;
         Home.OmlNodeRequested += async () => await OmlNodeAsync();
 
+        CompactSessionsItem.IsChecked = _vm.Settings.CompactSessionList;
+        OfferRecoverPrevious();
         _vm.Sessions.CollectionChanged += (_, _) => { RefreshSessionList(); Home.SetRecent(_vm.Recent()); };
         Home.QuickConnectRequested += async text => await QuickConnectAsync(text);
+        Home.RecoverRequested += RecoverPrevious;
         Home.SessionChosen += p => OpenSession(p);
         Closed += (_, _) => { _shuttingDown = true; foreach (var t in Tabs.TabItems.OfType<TabViewItem>().ToList()) CloseTabItem(t); };
 
@@ -654,7 +657,29 @@ public sealed partial class MainWindow : Window
         SessionTree.RootNodes.Clear();
         foreach (var folder in folders) SessionTree.RootNodes.Add(BuildFolderNode(folder));
         foreach (var s in unfiled) SessionTree.RootNodes.Add(new TreeViewNode { Content = RowStub(s) });
+        foreach (var port in DetectedSerialSessions(FilterBox.Text)) SessionTree.RootNodes.Add(new TreeViewNode { Content = RowStub(port) });
     }
+
+    /// <summary>COM ports Windows currently has (e.g. a USB console cable), offered as ready-to-open rows at the end of the list the way
+    /// MobaXterm does. They are not saved sessions; ports you already saved a session for are not repeated.</summary>
+    private IEnumerable<SessionProfile> DetectedSerialSessions(string? filter)
+    {
+        string[] names;
+        try
+        {
+            using var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"HARDWARE\DEVICEMAP\SERIALCOMM");
+            names = key?.GetValueNames().Select(n => key.GetValue(n) as string ?? "").Where(v => v.StartsWith("COM", StringComparison.OrdinalIgnoreCase)).OrderBy(v => v.Length).ThenBy(v => v).ToArray() ?? [];
+        }
+        catch { yield break; }
+        foreach (var name in names)
+        {
+            if (!string.IsNullOrWhiteSpace(filter) && !name.Contains(filter.Trim(), StringComparison.OrdinalIgnoreCase) && !"serial".Contains(filter.Trim(), StringComparison.OrdinalIgnoreCase)) continue;
+            if (_vm.Sessions.Any(s => s.Protocol == ProtocolKind.Serial && string.Equals(s.SerialPortName, name, StringComparison.OrdinalIgnoreCase))) continue;
+            yield return new SessionProfile { Name = name, Protocol = ProtocolKind.Serial, SerialPortName = name, Tags = "detected port" };
+        }
+    }
+
+    private bool IsSavedSession(SessionProfile p) => _vm.Sessions.Any(s => s.Id == p.Id);
 
     private TreeViewNode BuildFolderNode(SessionTreeFolder folder)
     {
@@ -727,11 +752,12 @@ public sealed partial class MainWindow : Window
 
     private FrameworkElement BuildSessionRow(SessionProfile p)
     {
-        var grid = new Grid { ColumnSpacing = 10, Padding = new Thickness(6, 4, 6, 4), MinWidth = 180, Tag = p, Background = RowIdleBrush, CornerRadius = new CornerRadius(4) };
+        bool compact = _vm.Settings.CompactSessionList;
+        var grid = new Grid { ColumnSpacing = compact ? 8 : 10, Padding = compact ? new Thickness(6, 2, 6, 2) : new Thickness(6, 4, 6, 4), MinWidth = 180, Tag = p, Background = RowIdleBrush, CornerRadius = new CornerRadius(4) };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        var badge = new Border { Width = 46, Height = 22, VerticalAlignment = VerticalAlignment.Center };
+        var badge = new Border { Width = compact ? 40 : 46, Height = compact ? 18 : 22, VerticalAlignment = VerticalAlignment.Center };
         if (Application.Current.Resources.TryGetValue("BadgeBorderStyle", out var badgeStyle)) badge.Style = (Style)badgeStyle;
         var badgeText = new TextBlock { Text = p.ProtocolLabel };
         if (Application.Current.Resources.TryGetValue("BadgeTextStyle", out var badgeTextStyle)) badgeText.Style = (Style)badgeTextStyle;
@@ -743,7 +769,8 @@ public sealed partial class MainWindow : Window
         var details = string.Join(" · ", new[] { p.Host, p.Tags }.Where(s => !string.IsNullOrWhiteSpace(s)));
         var hostText = new TextBlock { Text = details, FontSize = 11, Opacity = 0.55, TextTrimming = TextTrimming.CharacterEllipsis };
         if (Application.Current.Resources.TryGetValue("MonoFont", out var monoFont)) hostText.FontFamily = (FontFamily)monoFont;
-        namePanel.Children.Add(hostText);
+        if (compact) ToolTipService.SetToolTip(grid, string.IsNullOrEmpty(details) ? p.Name : $"{p.Name}  -  {details}");
+        else namePanel.Children.Add(hostText);
         Grid.SetColumn(namePanel, 1);
 
         grid.Children.Add(badge);
@@ -992,6 +1019,13 @@ public sealed partial class MainWindow : Window
         var menu = new MenuFlyout();
         var connect = new MenuFlyoutItem { Text = "Connect" };
         connect.Click += (_, _) => OpenSession(p);
+        if (!IsSavedSession(p))
+        {
+            // A detected COM port is not a saved session: only connecting makes sense (no edit/delete/move).
+            menu.Items.Add(connect);
+            menu.ShowAt(target, at);
+            return;
+        }
         var edit = new MenuFlyoutItem { Text = "Edit..." };
         edit.Click += async (_, _) => await EditSessionAsync(p);
         var delete = new MenuFlyoutItem { Text = "Delete" };
@@ -2247,6 +2281,75 @@ public sealed partial class MainWindow : Window
             item.Click += (_, _) => OpenTool(t.Id);
             ToolsMenu.Items.Insert(index++, item);
         }
+    }
+
+    // ---------- quick connect / duplicate / full screen / recover / compact list ----------
+
+    private void QuickConnectBox_KeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key != Windows.System.VirtualKey.Enter) return;
+        e.Handled = true;
+        var text = QuickConnectBox.Text;
+        if (string.IsNullOrWhiteSpace(text)) return;
+        QuickConnectBox.Text = "";
+        _ = QuickConnectAsync(text);
+    }
+
+    private void FocusQuickConnect_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        QuickConnectBox.Focus(FocusState.Keyboard);
+        args.Handled = true;
+    }
+
+    /// <summary>Opens another tab for the same saved session as the selected one (MobaXterm "Duplicate").</summary>
+    private void DuplicateTab_Click(object sender, RoutedEventArgs e)
+    {
+        var item = Tabs.SelectedItem as TabViewItem;
+        var profile = ActiveTerminalIn(item)?.Tab.Profile ?? (item?.Tag as SessionProfile);
+        if (profile is null) { ShowStatusHint("Select a session tab to duplicate."); return; }
+        OpenSession(profile);
+    }
+
+    private void ShowStatusHint(string text)
+    {
+        ErrorBar.Message = text;
+        ErrorBar.IsOpen = true;
+    }
+
+    private void FullScreen_Click(object sender, RoutedEventArgs e) => ToggleFullScreen();
+    private void FullScreenAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args) { ToggleFullScreen(); args.Handled = true; }
+
+    private void ToggleFullScreen()
+    {
+        bool full = AppWindow.Presenter.Kind == Microsoft.UI.Windowing.AppWindowPresenterKind.FullScreen;
+        AppWindow.SetPresenter(full ? Microsoft.UI.Windowing.AppWindowPresenterKind.Default : Microsoft.UI.Windowing.AppWindowPresenterKind.FullScreen);
+    }
+
+    private void CompactSessions_Click(object sender, RoutedEventArgs e)
+    {
+        _vm.Settings.CompactSessionList = CompactSessionsItem.IsChecked;
+        _vm.SaveSettings();
+        RefreshSessionList();
+    }
+
+    /// <summary>Saved sessions that were open when the app last closed (captured before this run changes the list).</summary>
+    private List<SessionProfile> _previousWorkspace = new();
+
+    private void OfferRecoverPrevious()
+    {
+        if (_vm.Settings.RestoreWorkspaceOnLaunch) return; // those already reopen automatically
+        _previousWorkspace = _vm.Settings.WorkspaceSessionIds
+            .Select(id => _vm.Sessions.FirstOrDefault(s => s.Id == id))
+            .OfType<SessionProfile>().ToList();
+        Home.SetRecoverable(_previousWorkspace.Count);
+    }
+
+    private void RecoverPrevious()
+    {
+        var list = _previousWorkspace.ToList();
+        _previousWorkspace.Clear();
+        Home.SetRecoverable(0);
+        foreach (var p in list) OpenSession(p);
     }
 
     private void CompactToolbar_Click(object sender, RoutedEventArgs e)

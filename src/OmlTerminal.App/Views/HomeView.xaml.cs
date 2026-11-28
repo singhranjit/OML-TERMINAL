@@ -12,6 +12,16 @@ public sealed partial class HomeView : UserControl
     public event Action<string>? QuickConnectRequested;
     public event Action<SessionProfile>? SessionChosen;
     public event Action? OmlNodeRequested;
+    public event Action? RecoverRequested;
+
+    /// <summary>Shows "Recover previous sessions (N)" when the last run left N saved sessions open; 0 hides it.</summary>
+    public void SetRecoverable(int count)
+    {
+        RecoverButton.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        RecoverText.Text = $"Recover previous sessions ({count})";
+    }
+
+    private void Recover_Click(object sender, RoutedEventArgs e) => RecoverRequested?.Invoke();
     public event Action<string>? ToolRequested;
     public event Action<ProtocolKind>? NewSessionRequested;
 

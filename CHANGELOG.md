@@ -2,6 +2,16 @@
 
 All notable changes to OML Terminal. Downloads: [omllabs.com/downloads](https://omllabs.com/downloads.html).
 
+## 1.1.4 - 2026-11-29
+
+### Added
+- **Quick connect bar** in the toolbar, always visible: type `user@host`, `ssh admin@10.0.0.1:22` or `telnet sw1 23` and press Enter (Ctrl+Alt+Q focuses it).
+- **Duplicate Tab** (Session menu, Ctrl+Shift+K): opens another tab for the same saved session.
+- **Full Screen** (View menu, F11).
+- **Recover previous sessions** button on the Home page: reopens the sessions that were open when you last closed the app (shown when automatic restore is off).
+- **Detected serial ports:** COM ports Windows has (for example a USB console cable) are listed at the end of the sidebar, ready to open.
+- **Compact Session List** (View menu): one line per session, like MobaXterm; hover for the host.
+
 ## 1.1.3 - 2026-11-28
 
 ### Added

@@ -22,6 +22,8 @@
             <KeyboardAccelerator Modifiers="Control" Key="F" Invoked="FindAccelerator_Invoked" />
             <KeyboardAccelerator Modifiers="Control,Shift" Key="G" Invoked="GlobalSearchAccelerator_Invoked" />
             <KeyboardAccelerator Modifiers="Control" Key="B" Invoked="ToggleSidebarAccelerator_Invoked" />
+            <KeyboardAccelerator Modifiers="Control,Menu" Key="Q" Invoked="FocusQuickConnect_Invoked" />
+            <KeyboardAccelerator Key="F11" Invoked="FullScreenAccelerator_Invoked" />
         </Grid.KeyboardAccelerators>
 
         <!-- Custom title bar: brand + menu, empty middle is the drag region -->
@@ -69,6 +71,11 @@
                     <MenuFlyoutItem Text="Exit" Click="Exit_Click" />
                 </MenuBarItem>
                 <MenuBarItem Title="Session">
+                    <MenuFlyoutItem Text="Duplicate Tab" Click="DuplicateTab_Click">
+                        <MenuFlyoutItem.KeyboardAccelerators>
+                            <KeyboardAccelerator Modifiers="Control,Shift" Key="K" />
+                        </MenuFlyoutItem.KeyboardAccelerators>
+                    </MenuFlyoutItem>
                     <MenuFlyoutItem Text="Close Tab" Click="CloseTab_Click">
                         <MenuFlyoutItem.KeyboardAccelerators>
                             <KeyboardAccelerator Modifiers="Control" Key="W" />
@@ -141,6 +148,8 @@
                 <MenuBarItem Title="View">
                     <MenuFlyoutItem Text="Show / Hide Sidebar" Click="ToggleSidebar_Click" />
                     <ToggleMenuFlyoutItem x:Name="CompactToolbarItem" Text="Compact Toolbar (icons only)" Click="CompactToolbar_Click" />
+                    <ToggleMenuFlyoutItem x:Name="CompactSessionsItem" Text="Compact Session List (one line each)" Click="CompactSessions_Click" />
+                    <MenuFlyoutItem Text="Full Screen (F11)" Click="FullScreen_Click" />
                     <MenuFlyoutSeparator />
                     <MenuFlyoutItem x:Name="ZoomInItem" Text="Zoom In" Click="ZoomIn_Click">
                         <MenuFlyoutItem.KeyboardAccelerators>
@@ -183,9 +192,19 @@
         <!-- Toolbar ribbon: buttons are added in code (BuildToolbar) so each one is defined once with its action. -->
         <Border Grid.Row="1" Background="{StaticResource ToolbarBrush}" BorderBrush="{StaticResource HairlineBrush}" BorderThickness="0,0,0,1"
                 Padding="8,4" Margin="0,0,0,10">
-            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" HorizontalScrollMode="Auto">
-                <StackPanel x:Name="Toolbar" Orientation="Horizontal" Height="54" />
-            </ScrollViewer>
+            <Grid ColumnSpacing="10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" HorizontalScrollMode="Auto">
+                    <StackPanel x:Name="Toolbar" Orientation="Horizontal" Height="54" />
+                </ScrollViewer>
+                <!-- Always-visible quick connect (MobaXterm-style): ssh user@host:port, telnet host 23, or just a name. -->
+                <TextBox x:Name="QuickConnectBox" Grid.Column="1" Width="230" VerticalAlignment="Center" FontFamily="{StaticResource MonoFont}" FontSize="13"
+                         PlaceholderText="Quick connect...  user@host" KeyDown="QuickConnectBox_KeyDown" AutomationProperties.Name="Quick connect"
+                         ToolTipService.ToolTip="Type a host or a command like  ssh admin@10.0.0.1  and press Enter (Ctrl+Alt+Q to focus)" />
+            </Grid>
         </Border>
 
         <Grid Grid.Row="2" Padding="10,0,10,10">
