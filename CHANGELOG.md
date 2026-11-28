@@ -9,6 +9,9 @@ All notable changes to OML Terminal. Downloads: [omllabs.com/downloads](https://
 - **Clear empty states:** Port Query, Scheduled Backups, Change Guard, Global Search, Config Backup, Scripts and Host Monitor now say what to do next instead of showing a blank table.
 - **Compact toolbar** (View > Compact Toolbar): icons only, for small laptop screens.
 
+### Fixed
+- **Sidebar sessions and folders sometimes appeared blank** (rows with a chevron but no name), most often with a large session list such as an import from MobaXterm. Each sidebar row is now built fresh for the row container that shows it, instead of one element being handed between recycled containers.
+
 ## 1.1.2 - 2026-11-28
 
 ### Fixed

@@ -163,6 +163,8 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         SystemBackdrop = new MicaBackdrop { Kind = Microsoft.UI.Composition.SystemBackdrops.MicaKind.BaseAlt };
         SizeToScreen();
+        Current = this;
+        Controls.TreeRowHost.Factory = BuildTreeRow;
         InitSidebar();
         // The exe's embedded icon (ApplicationIcon in the csproj) covers File Explorer/shortcuts, but an
         // unpackaged WinUI3 app's own taskbar/Alt-Tab/title-bar icon needs this set explicitly at runtime too.
@@ -648,19 +650,32 @@ public sealed partial class MainWindow : Window
     private void RefreshSessionList()
     {
         var (folders, unfiled) = _vm.BuildTree(FilterBox.Text);
-        _folderRows.Clear();
+        _folderRows.RemoveAll(r => r.XamlRoot is null); // rows are built per realized container now; drop the ones that were recycled away
         SessionTree.RootNodes.Clear();
         foreach (var folder in folders) SessionTree.RootNodes.Add(BuildFolderNode(folder));
-        foreach (var s in unfiled) SessionTree.RootNodes.Add(new TreeViewNode { Content = BuildSessionRow(s) });
+        foreach (var s in unfiled) SessionTree.RootNodes.Add(new TreeViewNode { Content = RowStub(s) });
     }
 
     private TreeViewNode BuildFolderNode(SessionTreeFolder folder)
     {
-        var node = new TreeViewNode { Content = BuildFolderRow(folder), IsExpanded = !_collapsedFolders.Contains(folder.FullPath) };
+        var node = new TreeViewNode { Content = RowStub(folder), IsExpanded = !_collapsedFolders.Contains(folder.FullPath) };
         foreach (var sub in folder.Subfolders) node.Children.Add(BuildFolderNode(sub));
-        foreach (var s in folder.Sessions) node.Children.Add(new TreeViewNode { Content = BuildSessionRow(s) });
+        foreach (var s in folder.Sessions) node.Children.Add(new TreeViewNode { Content = RowStub(s) });
         return node;
     }
+
+    /// <summary>What a tree node holds: a tiny non-visual descriptor whose Tag is the folder or session. The visible row is built
+    /// fresh by <see cref="Controls.TreeRowHost"/> for each realized container (see its notes on why).</summary>
+    private static FrameworkElement RowStub(object tag) => new Border { Tag = tag };
+
+    private static FrameworkElement BuildTreeRow(object? tag) => tag switch
+    {
+        SessionTreeFolder f => Current!.BuildFolderRow(f),
+        SessionProfile p => Current!.BuildSessionRow(p),
+        _ => new Grid(),
+    };
+
+    private static MainWindow? Current;
 
     /// <summary>Tag carries the domain object (SessionTreeFolder or SessionProfile) so TreeView-level events
     /// (which only see the row's Content as a plain UIElement) can recover it without any data-binding.</summary>
@@ -704,6 +719,7 @@ public sealed partial class MainWindow : Window
         grid.PointerExited += (_, _) => { if (_dragSourceRow is null) grid.Background = RowIdleBrush; };
         grid.RightTapped += (_, e) => ShowFolderMenu(folder, grid, e.GetPosition(grid));
         WireDragSource(grid, folder);
+        if (_folderRows.Count > 200) _folderRows.RemoveAll(r => r.XamlRoot is null);
         _folderRows.Add(grid);
 
         return grid;
@@ -851,7 +867,7 @@ public sealed partial class MainWindow : Window
         foreach (var row in _folderRows)
         {
             if (ReferenceEquals(row, _dragSourceRow)) continue;
-            if (row.ActualWidth <= 0 || row.ActualHeight <= 0) continue;
+            if (row.XamlRoot is null || row.ActualWidth <= 0 || row.ActualHeight <= 0) continue;
             var topLeft = row.TransformToVisual(RootGrid).TransformPoint(new Windows.Foundation.Point(0, 0));
             var rect = new Windows.Foundation.Rect(topLeft.X, topLeft.Y, row.ActualWidth, row.ActualHeight);
             if (rect.Contains(rootPoint)) { target = row; break; }

@@ -301,7 +301,7 @@
                               ItemInvoked="SessionTree_ItemInvoked" PreviewKeyDown="SessionTree_KeyDown">
                         <TreeView.ItemTemplate>
                             <DataTemplate>
-                                <ContentPresenter Content="{Binding Content}" />
+                                <ctl:TreeRowHost Source="{Binding Content}" />
                             </DataTemplate>
                         </TreeView.ItemTemplate>
                     </TreeView>
