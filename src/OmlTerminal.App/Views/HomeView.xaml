@@ -13,7 +13,7 @@
                     <RadialGradientBrush>
                         <GradientStop Color="#5538BDF8" Offset="0" />
                         <GradientStop Color="#22A78BFA" Offset="0.5" />
-                        <GradientStop Color="#0004060B" Offset="1" />
+                        <GradientStop Color="#00000000" Offset="1" />
                     </RadialGradientBrush>
                 </Ellipse.Fill>
             </Ellipse>
