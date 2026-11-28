@@ -12,6 +12,8 @@ All notable changes to OML Terminal. Downloads: [omllabs.com/downloads](https://
 - The X-server button no longer overlaps the window buttons on narrow windows.
 - The sidebar defaults to about 30% of the window (210-290 px) and its labels no longer clip at the minimum width.
 - **OML Labs connections:** running nodes whose console type is `html5` (the platform's default for routers and switches, such as Cisco IOSv) were shown as "N/A" and could not be connected. They now open as a telnet console on the lab's `telnet_port`, the externally reachable port; the app previously dialled the internal `console_port`, which is refused from outside.
+- **Clear empty states:** Port Query, Scheduled Backups, Change Guard, Global Search, Config Backup, Scripts and Host Monitor now say what to do next instead of showing a blank table.
+- **Compact toolbar** (View > Compact Toolbar): icons only, for small laptop screens.
 - **Simpler toolbar:** the ~17 individual tool icons are now three grouped dropdowns (Network, Security, Toolkit). The toolbar no longer runs off the right edge of the window, which had left some tools unreachable from it; every tool is still in the Tools menu, the sidebar and Ctrl+K.
 - **Simpler Home page:** Quick connect, Recent sessions and the OML lab card come first; the toolkit is a compact grid at the bottom (hover a tile for its description).
 - **OML Labs links:** a lab link opened from the browser or the command line pre-filled the dialog but left the buttons disabled until you retyped the link. It now validates as soon as the dialog opens.

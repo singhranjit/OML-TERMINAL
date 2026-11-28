@@ -55,6 +55,7 @@ public sealed partial class ConfigBackupView : UserControl, IToolView
     {
         _ctx = ctx;
         InitializeComponent();
+        OmlTerminal.App.Controls.EmptyHint.Attach(ResultList, "Tick devices on the left and press 'Back up now'. Results appear here.");
         foreach (var p in ConfigBackup.Presets) PresetBox.Items.Add(p);
         PresetBox.Items.Add(CustomLabel);
         PresetBox.SelectedIndex = 0;

@@ -40,6 +40,7 @@ public sealed partial class GlobalSearchView : UserControl, IToolView
     {
         _ctx = ctx;
         InitializeComponent();
+        OmlTerminal.App.Controls.EmptyHint.Attach(ResultList, "Type an IP, subnet, MAC or any text above and press Search.");
         Loaded += (_, _) => FocusSearch();
     }
 

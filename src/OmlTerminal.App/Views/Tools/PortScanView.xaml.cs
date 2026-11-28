@@ -36,6 +36,7 @@ public sealed partial class PortScanView : UserControl, IToolView, IVoiceTarget
     public PortScanView()
     {
         InitializeComponent();
+        OmlTerminal.App.Controls.EmptyHint.Attach(ResultsList, "Run a query and the ports it finds will be listed here.");
         ResultsList.ItemsSource = _shown;
     }
 

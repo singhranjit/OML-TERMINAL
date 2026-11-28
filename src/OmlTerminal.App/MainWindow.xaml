@@ -140,6 +140,7 @@
                 </MenuBarItem>
                 <MenuBarItem Title="View">
                     <MenuFlyoutItem Text="Show / Hide Sidebar" Click="ToggleSidebar_Click" />
+                    <ToggleMenuFlyoutItem x:Name="CompactToolbarItem" Text="Compact Toolbar (icons only)" Click="CompactToolbar_Click" />
                     <MenuFlyoutSeparator />
                     <MenuFlyoutItem x:Name="ZoomInItem" Text="Zoom In" Click="ZoomIn_Click">
                         <MenuFlyoutItem.KeyboardAccelerators>

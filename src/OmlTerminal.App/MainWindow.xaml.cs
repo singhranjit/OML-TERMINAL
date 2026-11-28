@@ -2233,16 +2233,28 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    private void CompactToolbar_Click(object sender, RoutedEventArgs e)
+    {
+        _vm.Settings.CompactToolbar = CompactToolbarItem.IsChecked;
+        _vm.SaveSettings();
+        Toolbar.Children.Clear();
+        BuildToolbar();
+    }
+
     private void BuildToolbar()
     {
+        bool compact = _vm.Settings.CompactToolbar;
+        CompactToolbarItem.IsChecked = compact;
+        Toolbar.Height = compact ? 38 : 54;
         Button Add(string glyph, string label, string tip, Action action, string? accentKey = null)
         {
             var icon = new FontIcon { Glyph = glyph, FontSize = 18 };
             if (accentKey is not null) icon.Foreground = (Brush)Application.Current.Resources[accentKey];
             var panel = new StackPanel { Spacing = 3, HorizontalAlignment = HorizontalAlignment.Center };
             panel.Children.Add(icon);
-            panel.Children.Add(new TextBlock { Text = label, Style = (Style)Application.Current.Resources["ToolbarLabelStyle"] });
+            if (!compact) panel.Children.Add(new TextBlock { Text = label, Style = (Style)Application.Current.Resources["ToolbarLabelStyle"] });
             var button = new Button { Content = panel, Style = (Style)Application.Current.Resources["ToolbarButtonStyle"] };
+            if (compact) { button.MinWidth = 40; button.Padding = new Thickness(8, 4, 8, 4); }
             ToolTipService.SetToolTip(button, tip);
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, label);
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetHelpText(button, tip);
@@ -2255,9 +2267,9 @@ public sealed partial class MainWindow : Window
         {
             var icon = new FontIcon { Glyph = glyph, FontSize = 18, Foreground = (Brush)Application.Current.Resources[accentKey] };
             var caption = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3, HorizontalAlignment = HorizontalAlignment.Center };
-            caption.Children.Add(new TextBlock { Text = label, Style = (Style)Application.Current.Resources["ToolbarLabelStyle"] });
+            if (!compact) caption.Children.Add(new TextBlock { Text = label, Style = (Style)Application.Current.Resources["ToolbarLabelStyle"] });
             caption.Children.Add(new FontIcon { Glyph = "", FontSize = 8, Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center });
-            var panel = new StackPanel { Spacing = 3, HorizontalAlignment = HorizontalAlignment.Center };
+            var panel = new StackPanel { Spacing = compact ? 4 : 3, Orientation = compact ? Orientation.Horizontal : Orientation.Vertical, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             panel.Children.Add(icon);
             panel.Children.Add(caption);
             var flyout = new MenuFlyout();
@@ -2270,6 +2282,7 @@ public sealed partial class MainWindow : Window
                 flyout.Items.Add(item);
             }
             var button = new Button { Content = panel, Style = (Style)Application.Current.Resources["ToolbarButtonStyle"], Flyout = flyout };
+            if (compact) { button.MinWidth = 40; button.Padding = new Thickness(8, 4, 8, 4); }
             ToolTipService.SetToolTip(button, tip);
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, label);
             Toolbar.Children.Add(button);

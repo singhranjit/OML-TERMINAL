@@ -17,6 +17,7 @@ public sealed partial class ScriptsView : UserControl, IToolView
     {
         _ctx = ctx;
         InitializeComponent();
+        OmlTerminal.App.Controls.EmptyHint.Attach(ScriptList, "No scripts yet. Drop a .py, .ps1 or .sh file here, or open the scripts folder.");
         ScriptList.ItemsSource = _scripts;
         _runner.LineReceived += line => DispatcherQueue.TryEnqueue(() => OutputBox.Text += line + "\n");
         Loaded += (_, _) =>

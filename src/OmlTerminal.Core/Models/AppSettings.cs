@@ -10,6 +10,8 @@ public sealed class AppSettings
     public double SidebarWidth { get; set; }
     /// <summary>Appearance: "Dark" (default), "Light", or "System" (follow Windows).</summary>
     public string Theme { get; set; } = "Dark";
+    /// <summary>True = icons-only toolbar (View > Compact Toolbar), for small laptop screens.</summary>
+    public bool CompactToolbar { get; set; }
     /// <summary>True when the user collapsed the sidebar (Ctrl+B / double-click the divider).</summary>
     public bool SidebarHidden { get; set; }
     public int ScrollbackLines { get; set; } = 5000;

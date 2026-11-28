@@ -40,6 +40,8 @@ public sealed partial class ScheduledBackupsView : UserControl, IToolView
     {
         _ctx = ctx;
         InitializeComponent();
+        OmlTerminal.App.Controls.EmptyHint.Attach(JobList, "No scheduled jobs yet. Click 'New job' to back devices up automatically.");
+        OmlTerminal.App.Controls.EmptyHint.Attach(AlertList, "No alerts. Failed or changed backups will appear here.");
         _scheduler = new BackupScheduler(ctx.Settings, ctx.SaveSettings, ctx.SshSessions);
         JobList.ItemsSource = _jobRows;
         AlertList.ItemsSource = _alertRows;

@@ -50,6 +50,7 @@ public sealed partial class HostMonitorView : UserControl, IToolView
     {
         _ctx = ctx;
         InitializeComponent();
+        OmlTerminal.App.Controls.EmptyHint.Attach(MonitorList, "Tick devices on the left, then press 'Start monitoring'.");
         MonitorList.ItemsSource = _rows;
         Loaded += (_, _) => { _devices = _ctx.SshSessions().ToList(); ApplyFilter(); };
     }

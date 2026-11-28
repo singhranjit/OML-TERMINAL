@@ -90,6 +90,7 @@ public sealed partial class ChangeGuardView : UserControl, IToolView
     {
         _ctx = ctx;
         InitializeComponent();
+        OmlTerminal.App.Controls.EmptyHint.Attach(RowList, "Take a PRE snapshot, make your change, then take a POST snapshot to compare.");
         foreach (var p in GuardProfiles.All) ProfileBox.Items.Add(p);
         ProfileBox.Items.Add(CustomLabel);
         ProfileBox.SelectedIndex = 0;
