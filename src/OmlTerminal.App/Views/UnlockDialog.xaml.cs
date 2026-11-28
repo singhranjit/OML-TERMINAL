@@ -10,7 +10,7 @@ public sealed partial class UnlockDialog : ContentDialog
     {
         InitializeComponent();
         XamlRoot = xamlRoot;
-        RequestedTheme = ElementTheme.Dark;
+        RequestedTheme = ThemeManager.Element;
         Opened += (_, _) => PasswordBox.Focus(FocusState.Programmatic);
         PrimaryButtonClick += (_, args) =>
         {

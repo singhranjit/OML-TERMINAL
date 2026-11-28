@@ -12,7 +12,7 @@ public sealed partial class TunnelsDialog : ContentDialog
     {
         InitializeComponent();
         XamlRoot = xamlRoot;
-        RequestedTheme = ElementTheme.Dark;
+        RequestedTheme = ThemeManager.Element;
         _host = host;
         KindBox.SelectedIndex = 0;
         host.TunnelFailed += OnTunnelFailed;

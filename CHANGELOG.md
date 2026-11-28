@@ -4,6 +4,9 @@ All notable changes to OML Terminal. Downloads: [omllabs.com/downloads](https://
 
 ## 1.1.2 - 2026-11-23
 
+### Added
+- **Light theme and "Match Windows"** (Settings > Appearance, applied instantly). The terminal and code/output panes stay dark in both themes.
+
 ### Fixed
 - **Layout and rendering on small windows (Windows):** tool tabs now keep their designed layout and scroll when the window is smaller than that, instead of fields overlapping, columns collapsing and buttons running off the edge.
 - The X-server button no longer overlaps the window buttons on narrow windows.

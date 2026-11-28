@@ -9,6 +9,11 @@
     DefaultButton="Primary">
     <ScrollViewer MaxHeight="560">
         <StackPanel Spacing="10" MinWidth="400">
+            <ComboBox x:Name="ThemeBox" Header="Appearance" HorizontalAlignment="Stretch">
+                <ComboBoxItem Content="Dark" Tag="Dark" />
+                <ComboBoxItem Content="Light" Tag="Light" />
+                <ComboBoxItem Content="Match Windows" Tag="System" />
+            </ComboBox>
             <TextBox x:Name="FontBox" Header="Terminal font" PlaceholderText="Cascadia Mono" />
             <NumberBox x:Name="SizeBox" Header="Font size" Minimum="8" Maximum="40" SpinButtonPlacementMode="Inline" />
             <NumberBox x:Name="ScrollbackBox" Header="Scrollback lines (applies to new tabs)" Minimum="0" Maximum="200000" SpinButtonPlacementMode="Hidden" />

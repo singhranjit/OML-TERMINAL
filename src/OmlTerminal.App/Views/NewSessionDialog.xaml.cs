@@ -47,7 +47,7 @@ public sealed partial class NewSessionDialog : ContentDialog
     {
         InitializeComponent();
         XamlRoot = xamlRoot;
-        RequestedTheme = ElementTheme.Dark;
+        RequestedTheme = ThemeManager.Element;
         PrimaryButtonClick += OnCommit;
         SecondaryButtonClick += OnCommit;
 

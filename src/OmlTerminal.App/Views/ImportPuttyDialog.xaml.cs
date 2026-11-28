@@ -36,7 +36,7 @@ public sealed partial class ImportPuttyDialog : ContentDialog
     {
         InitializeComponent();
         XamlRoot = xamlRoot;
-        RequestedTheme = ElementTheme.Dark;
+        RequestedTheme = ThemeManager.Element;
 
         _rows = found.Select(f => new PuttyImportRow { Profile = f.Profile, KeyNeedsConversion = f.KeyNeedsConversion }).ToList();
         RowsList.ItemsSource = _rows;

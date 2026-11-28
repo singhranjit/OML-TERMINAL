@@ -8,8 +8,11 @@ public partial class App : Application
 
     public App()
     {
-        InitializeComponent();
-        UnhandledException += (_, e) =>
+        // The theme must be chosen before the XAML resources load; the palette is applied right after.
+        string? savedTheme = null;
+        try { savedTheme = new Core.Persistence.JsonSettingsStore().Load().Theme; } catch { }
+        ThemeManager.Prepare(savedTheme); RequestedTheme = ThemeManager.IsLight ? ApplicationTheme.Light : ApplicationTheme.Dark;
+        InitializeComponent(); UnhandledException += (_, e) =>
         {
             try
             {
@@ -30,6 +33,7 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
+        ThemeManager.ApplyPalette();
         MainWindow = new MainWindow();
         MainWindow.Activate();
 

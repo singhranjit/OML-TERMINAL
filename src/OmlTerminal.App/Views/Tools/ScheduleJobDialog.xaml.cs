@@ -18,7 +18,7 @@ public sealed partial class ScheduleJobDialog : ContentDialog
     {
         InitializeComponent();
         XamlRoot = xamlRoot;
-        RequestedTheme = ElementTheme.Dark;
+        RequestedTheme = ThemeManager.Element;
         Title = existing is null ? "New scheduled backup" : "Edit scheduled backup";
 
         DeviceList.ItemsSource = devices;

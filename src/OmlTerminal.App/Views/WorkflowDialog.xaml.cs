@@ -16,7 +16,7 @@ public sealed partial class WorkflowDialog : ContentDialog
     {
         InitializeComponent();
         XamlRoot = root;
-        RequestedTheme = ElementTheme.Dark;
+        RequestedTheme = ThemeManager.Element;
         _workflows = workflows.ToList();
         Rebind();
         WorkflowList.SelectedIndex = _workflows.Count > 0 ? 0 : -1;

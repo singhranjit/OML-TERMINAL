@@ -27,7 +27,7 @@ public sealed partial class ImportCredentialsDialog : ContentDialog
     {
         InitializeComponent();
         XamlRoot = xamlRoot;
-        RequestedTheme = ElementTheme.Dark;
+        RequestedTheme = ThemeManager.Element;
         _existingSessions = existingSessions;
         RowsList.ItemsSource = _rows;
         UpdateSummary();

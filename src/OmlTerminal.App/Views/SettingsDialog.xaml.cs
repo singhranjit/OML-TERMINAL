@@ -16,8 +16,9 @@ public sealed partial class SettingsDialog : ContentDialog
     {
         InitializeComponent();
         XamlRoot = xamlRoot;
-        RequestedTheme = ElementTheme.Dark;
+        RequestedTheme = ThemeManager.Element;
         _settings = settings;
+        ThemeBox.SelectedIndex = ThemeManager.Normalize(settings.Theme) switch { ThemeManager.Light => 1, ThemeManager.System => 2, _ => 0 };
         FontBox.Text = settings.FontFamily;
         SizeBox.Value = settings.FontSize;
         ScrollbackBox.Value = settings.ScrollbackLines;
@@ -55,6 +56,7 @@ public sealed partial class SettingsDialog : ContentDialog
             newMaster = NewMasterBox.Password;
         }
 
+        _settings.Theme = (ThemeBox.SelectedItem as ComboBoxItem)?.Tag as string ?? ThemeManager.Dark;
         if (!string.IsNullOrWhiteSpace(FontBox.Text)) _settings.FontFamily = FontBox.Text.Trim();
         if (!double.IsNaN(SizeBox.Value)) _settings.FontSize = SizeBox.Value;
         if (!double.IsNaN(ScrollbackBox.Value)) _settings.ScrollbackLines = (int)ScrollbackBox.Value;

@@ -42,7 +42,7 @@ public sealed partial class SftpBrowserDialog : ContentDialog
     {
         InitializeComponent();
         XamlRoot = xamlRoot;
-        RequestedTheme = ElementTheme.Dark;
+        RequestedTheme = ThemeManager.Element;
         Title = $"SFTP - {profile.Name}";
         _sftp = SftpSession.For(profile);
         _settings = settings;
@@ -161,7 +161,7 @@ public sealed partial class SftpBrowserDialog : ContentDialog
             var dialog = new ContentDialog
             {
                 XamlRoot = XamlRoot,
-                RequestedTheme = ElementTheme.Dark,
+                RequestedTheme = ThemeManager.Element,
                 Title = $"Editing {entry.Name}",
                 Content = new TextBlock { TextWrapping = TextWrapping.Wrap, Text = $"Opened in your default editor for {entry.Name}. Click Save back when you're done editing, to upload your changes." },
                 PrimaryButtonText = "Save back to server",
@@ -262,7 +262,7 @@ public sealed partial class SftpBrowserDialog : ContentDialog
         var box = new TextBox { Text = entry.Name };
         var dialog = new ContentDialog
         {
-            XamlRoot = XamlRoot, RequestedTheme = ElementTheme.Dark, Title = "Rename",
+            XamlRoot = XamlRoot, RequestedTheme = ThemeManager.Element, Title = "Rename",
             Content = box, PrimaryButtonText = "Rename", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Primary,
         };
         if (await dialog.ShowAsync() != ContentDialogResult.Primary || string.IsNullOrWhiteSpace(box.Text)) return;
@@ -278,7 +278,7 @@ public sealed partial class SftpBrowserDialog : ContentDialog
     {
         var confirm = new ContentDialog
         {
-            XamlRoot = XamlRoot, RequestedTheme = ElementTheme.Dark, Title = "Delete",
+            XamlRoot = XamlRoot, RequestedTheme = ThemeManager.Element, Title = "Delete",
             Content = new TextBlock { Text = $"Delete {entry.Name}? This cannot be undone.", TextWrapping = TextWrapping.Wrap },
             PrimaryButtonText = "Delete", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close,
         };
@@ -297,7 +297,7 @@ public sealed partial class SftpBrowserDialog : ContentDialog
         var box = new TextBox { PlaceholderText = "New folder name" };
         var dialog = new ContentDialog
         {
-            XamlRoot = XamlRoot, RequestedTheme = ElementTheme.Dark, Title = "New folder",
+            XamlRoot = XamlRoot, RequestedTheme = ThemeManager.Element, Title = "New folder",
             Content = box, PrimaryButtonText = "Create", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Primary,
         };
         if (await dialog.ShowAsync() != ContentDialogResult.Primary || string.IsNullOrWhiteSpace(box.Text)) return;

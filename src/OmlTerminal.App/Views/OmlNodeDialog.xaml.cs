@@ -21,7 +21,7 @@ public sealed partial class OmlNodeDialog : ContentDialog
     {
         InitializeComponent();
         XamlRoot = xamlRoot;
-        RequestedTheme = ElementTheme.Dark;
+        RequestedTheme = ThemeManager.Element;
         PrimaryButtonClick += (_, _) => { Result = _valid; LabLink = _validLab; };
         SecondaryButtonClick += (_, _) => Result = _valid;
         if (!string.IsNullOrWhiteSpace(initialLink)) LinkBox.Text = initialLink;

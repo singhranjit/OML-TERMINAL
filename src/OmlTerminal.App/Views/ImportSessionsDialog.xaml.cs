@@ -28,7 +28,7 @@ public sealed partial class ImportSessionsDialog : ContentDialog
     {
         InitializeComponent();
         XamlRoot = xamlRoot;
-        RequestedTheme = ElementTheme.Dark;
+        RequestedTheme = ThemeManager.Element;
 
         SummaryText.Text = found.Count == 0
             ? $"No valid sessions were found in {sourceDescription}."

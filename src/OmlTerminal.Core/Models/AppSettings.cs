@@ -8,6 +8,8 @@ public sealed class AppSettings
     public double FontSize { get; set; } = 14;
     /// <summary>Width of the session/tools sidebar in DIPs as the user dragged it; 0 = default.</summary>
     public double SidebarWidth { get; set; }
+    /// <summary>Appearance: "Dark" (default), "Light", or "System" (follow Windows).</summary>
+    public string Theme { get; set; } = "Dark";
     /// <summary>True when the user collapsed the sidebar (Ctrl+B / double-click the divider).</summary>
     public bool SidebarHidden { get; set; }
     public int ScrollbackLines { get; set; } = 5000;

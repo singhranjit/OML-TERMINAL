@@ -147,6 +147,17 @@ public sealed partial class MainWindow : Window
         SidebarSplitter.Toggled += ToggleSidebar;
     }
 
+    /// <summary>Re-themes the window frame (root element + caption buttons) after the appearance changed.</summary>
+    private void ApplyChromeTheme()
+    {
+        RootGrid.RequestedTheme = ThemeManager.Element; var tb = AppWindow.TitleBar;
+        bool light = ThemeManager.IsLight;
+        tb.ButtonForegroundColor = light ? Windows.UI.Color.FromArgb(255, 30, 41, 59) : Windows.UI.Color.FromArgb(255, 226, 232, 240);
+        tb.ButtonInactiveForegroundColor = light ? Windows.UI.Color.FromArgb(255, 100, 116, 139) : Windows.UI.Color.FromArgb(255, 120, 133, 156);
+        tb.ButtonHoverBackgroundColor = Windows.UI.Color.FromArgb(40, light ? (byte)2 : (byte)56, light ? (byte)132 : (byte)189, light ? (byte)199 : (byte)248);
+        tb.ButtonHoverForegroundColor = light ? Windows.UI.Color.FromArgb(255, 15, 23, 42) : Microsoft.UI.Colors.White;
+    }
+
     public MainWindow()
     {
         InitializeComponent();
@@ -162,9 +173,9 @@ public sealed partial class MainWindow : Window
         var tb = AppWindow.TitleBar;
         tb.ButtonBackgroundColor = Microsoft.UI.Colors.Transparent;
         tb.ButtonInactiveBackgroundColor = Microsoft.UI.Colors.Transparent;
-        tb.ButtonForegroundColor = Windows.UI.Color.FromArgb(255, 226, 232, 240);
-        tb.ButtonHoverBackgroundColor = Windows.UI.Color.FromArgb(40, 56, 189, 248);
-        tb.ButtonHoverForegroundColor = Microsoft.UI.Colors.White;
+        ApplyChromeTheme();
+        ThemeManager.WatchSystem(DispatcherQueue);
+        ThemeManager.Changed += ApplyChromeTheme;
         Home.OmlNodeRequested += async () => await OmlNodeAsync();
 
         _vm.Sessions.CollectionChanged += (_, _) => { RefreshSessionList(); Home.SetRecent(_vm.Recent()); };
@@ -336,7 +347,7 @@ public sealed partial class MainWindow : Window
         var dialog = new ContentDialog
         {
             XamlRoot = RootGrid.XamlRoot,
-            RequestedTheme = ElementTheme.Dark,
+            RequestedTheme = ThemeManager.Element,
             Title = "Save macro",
             Content = panel,
             PrimaryButtonText = "Save",
@@ -540,7 +551,7 @@ public sealed partial class MainWindow : Window
         var preview = new StackPanel { Spacing = 8 };
         preview.Children.Add(new TextBlock { Text = $"Target: {tab.Profile.Display}\nWorkflow: {workflow.Name}\n{workflow.Description}", TextWrapping = TextWrapping.Wrap });
         preview.Children.Add(new TextBlock { Text = string.Join("\n", workflow.Commands), FontFamily = new FontFamily("Cascadia Mono"), TextWrapping = TextWrapping.Wrap });
-        var confirm = new ContentDialog { XamlRoot = RootGrid.XamlRoot, RequestedTheme = ElementTheme.Dark, Title = "Review workflow commands", Content = preview, PrimaryButtonText = "Run on this session", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close };
+        var confirm = new ContentDialog { XamlRoot = RootGrid.XamlRoot, RequestedTheme = ThemeManager.Element, Title = "Review workflow commands", Content = preview, PrimaryButtonText = "Run on this session", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close };
         if (await ShowDialogAsync(confirm) != ContentDialogResult.Primary) return;
         try { await WorkflowRunner.RunAsync(tab.Session, workflow); }
         catch (Exception ex) { await MessageAsync("Workflow stopped", ex.Message); }
@@ -599,7 +610,7 @@ public sealed partial class MainWindow : Window
         preview.Children.Add(new TextBlock { Text = $"This will send the command to {targets.Count} connected session(s):", TextWrapping = TextWrapping.Wrap });
         preview.Children.Add(new TextBlock { Text = string.Join("\n", names), FontFamily = new FontFamily("Cascadia Mono"), TextWrapping = TextWrapping.Wrap, MaxHeight = 160 });
         preview.Children.Add(new TextBlock { Text = text, FontFamily = new FontFamily("Cascadia Mono"), TextWrapping = TextWrapping.Wrap, Opacity = 0.8 });
-        var confirm = new ContentDialog { XamlRoot = RootGrid.XamlRoot, RequestedTheme = ElementTheme.Dark, Title = "Review multi-device command", Content = preview, PrimaryButtonText = "Send to listed sessions", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close };
+        var confirm = new ContentDialog { XamlRoot = RootGrid.XamlRoot, RequestedTheme = ThemeManager.Element, Title = "Review multi-device command", Content = preview, PrimaryButtonText = "Send to listed sessions", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close };
         if (await ShowDialogAsync(confirm) != ContentDialogResult.Primary) return;
         var sent = MultiExecutor.Broadcast(targets, text);
         MultiExecCount.Text = $"Sent to {sent} session(s)";
@@ -1835,7 +1846,7 @@ public sealed partial class MainWindow : Window
         await ShowDialogAsync(new ContentDialog
         {
             XamlRoot = RootGrid.XamlRoot,
-            RequestedTheme = ElementTheme.Dark,
+            RequestedTheme = ThemeManager.Element,
             Title = title,
             Content = new TextBlock { Text = body, TextWrapping = TextWrapping.Wrap },
             CloseButtonText = "OK",
@@ -2608,6 +2619,7 @@ public sealed partial class MainWindow : Window
                 if (dialog.RemoveMasterPassword) _vm.RemoveMasterPassword();
                 else if (dialog.NewMasterPassword is { } pw) _vm.SetMasterPassword(pw);
                 _vm.SaveSettings();
+                ThemeManager.SetMode(_vm.Settings.Theme);
                 ApplyFont();
                 _xserver.Display = _vm.Settings.XDisplay;
                 _xserver.ConfiguredPath = _vm.Settings.XServerPath;
@@ -2746,7 +2758,7 @@ public sealed partial class MainWindow : Window
         var dialog = new ContentDialog
         {
             XamlRoot = RootGrid.XamlRoot,
-            RequestedTheme = ElementTheme.Dark,
+            RequestedTheme = ThemeManager.Element,
             Title = $"Welcome to OML Terminal {AppVersionText}",
             Content = panel,
             PrimaryButtonText = noSessions ? "Import from PuTTY" : "",
