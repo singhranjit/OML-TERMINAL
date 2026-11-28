@@ -2240,6 +2240,29 @@ public sealed partial class MainWindow : Window
             return button;
         }
         void Separator() => Toolbar.Children.Add(new Border { Style = (Style)Application.Current.Resources["ToolbarSeparatorStyle"] });
+        void AddToolMenu(string glyph, string label, string tip, string accentKey, IEnumerable<ToolDescriptor> tools)
+        {
+            var icon = new FontIcon { Glyph = glyph, FontSize = 18, Foreground = (Brush)Application.Current.Resources[accentKey] };
+            var caption = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3, HorizontalAlignment = HorizontalAlignment.Center };
+            caption.Children.Add(new TextBlock { Text = label, Style = (Style)Application.Current.Resources["ToolbarLabelStyle"] });
+            caption.Children.Add(new FontIcon { Glyph = "", FontSize = 8, Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center });
+            var panel = new StackPanel { Spacing = 3, HorizontalAlignment = HorizontalAlignment.Center };
+            panel.Children.Add(icon);
+            panel.Children.Add(caption);
+            var flyout = new MenuFlyout();
+            foreach (var tool in tools)
+            {
+                var t = tool;
+                var item = new MenuFlyoutItem { Text = t.Title, Icon = new FontIcon { Glyph = t.Glyph } };
+                ToolTipService.SetToolTip(item, t.Subtitle);
+                item.Click += (_, _) => OpenTool(t.Id);
+                flyout.Items.Add(item);
+            }
+            var button = new Button { Content = panel, Style = (Style)Application.Current.Resources["ToolbarButtonStyle"], Flyout = flyout };
+            ToolTipService.SetToolTip(button, tip);
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, label);
+            Toolbar.Children.Add(button);
+        }
 
         Add("\uE710", "Session", "New session (Ctrl+N)", () => _ = NewSessionAsync(), "OmlOrangeBrush");
         Add("\uE756", "Shell", "Local shell: PowerShell, cmd, WSL, Git Bash, Cygwin", OpenDefaultLocalShell);
@@ -2252,23 +2275,11 @@ public sealed partial class MainWindow : Window
         Add("\uE8B7", "SFTP", "Browse files on the active SSH session (Ctrl+Shift+F)", () => SftpBrowser_Click(this, new RoutedEventArgs()), "OmlSkyBrush");
         Add("\uE71A", "Break", "Interrupt a running ping/traceroute on the active session (Ctrl+^, i.e. Ctrl+Shift+6) - Cisco IOS ignores Ctrl+C mid-ping", () => SendBreakToActiveSession(), "OmlRoseBrush");
         Separator();
-        foreach (var tool in ToolCatalog.All.Where(t => t.Category == "Network"))
-        {
-            var t = tool;
-            Add(t.Glyph, ShortLabel(t), t.Subtitle, () => OpenTool(t.Id), "OmlMintBrush");
-        }
-        Separator();
-        foreach (var tool in ToolCatalog.All.Where(t => t.Category == "Security"))
-        {
-            var t = tool;
-            Add(t.Glyph, ShortLabel(t), t.Subtitle, () => OpenTool(t.Id), "OmlVioletBrush");
-        }
-        Separator();
-        foreach (var tool in ToolCatalog.All.Where(t => t.Category is not ("Network" or "Security")))
-        {
-            var t = tool;
-            Add(t.Glyph, ShortLabel(t), t.Subtitle, () => OpenTool(t.Id), "OmlAmberBrush");
-        }
+        // Tools live in three grouped dropdowns instead of ~17 separate icons: the strip stays short enough to never run off the
+        // window, and the full list is still in the Tools menu, the sidebar's Tools tab and the Ctrl+K palette.
+        AddToolMenu("", "Network", "Network tools: ports, ping, trace, DNS, subnet, monitors", "OmlMintBrush", ToolCatalog.All.Where(t => t.Category == "Network"));
+        AddToolMenu("", "Security", "Security tools: firewall, passwords, capture and analysis", "OmlVioletBrush", ToolCatalog.All.Where(t => t.Category == "Security"));
+        AddToolMenu("", "Toolkit", "Backup, change guard, search, guides and more", "OmlAmberBrush", ToolCatalog.All.Where(t => t.Category is not ("Network" or "Security")));
         Separator();
         Add("\uE7F4", "X server", "Start/stop the local X server for X11 forwarding", () => XServer_Click(this, new RoutedEventArgs()));
         Add("\uE713", "Settings", "Settings", () => Settings_Click(this, new RoutedEventArgs()));
