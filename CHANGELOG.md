@@ -2,6 +2,11 @@
 
 All notable changes to OML Terminal. Downloads: [omllabs.com/downloads](https://omllabs.com/downloads.html).
 
+## OML-Terminal-WEB 0.2.1 - 2026-12-05
+
+- Changed: OML-Terminal-WEB now has its own licence, free to use including at work. The package holds the licence and
+  the notices for the open-source components inside. The program itself is unchanged from 0.2.0.
+
 ## OML-Terminal-WEB 0.2.0 - 2026-12-05
 
 - New: session folders with drag and drop; firewall rule review for FortiGate and for cloud Terraform output; results
