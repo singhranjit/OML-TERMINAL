@@ -19,6 +19,7 @@ License: [GPL-3.0-or-later](LICENSE)
 ## Contents
 
 - [Install](#install)
+- [OML-Terminal-WEB (browser version)](#oml-terminal-web-browser-version)
 - [Sessions and terminals](#sessions-and-terminals)
 - [Visual Trace](#visual-trace) - traceroute, WireWalk device path, multicast
 - [Ping Monitor](#ping-monitor)
@@ -47,6 +48,20 @@ License: [GPL-3.0-or-later](LICENSE)
 - [Npcap](https://npcap.com) for packet capture on Ethernet and Wi-Fi. Without it, the Packet Analyzer falls back to a
   raw socket, which needs admin rights and sees IP traffic only.
 - **Location** permission on Windows 11, for Wi-Fi scanning. Windows treats nearby network names as location data.
+
+---
+
+## OML-Terminal-WEB (browser version)
+
+The same engine in your browser, hosted on your own laptop or server: multi-user sign-in, SSH / Telnet / serial / VNC /
+RDP and SFTP, split view and multi-exec, and the network toolkit. Version 0.1.0 is an early release.
+
+1. Download the Windows or Linux package from [omllabs.com/downloads](https://omllabs.com/downloads.html).
+2. **Windows:** unzip, run `start.cmd`, open <http://localhost:8822> and create the administrator account.
+3. **Linux:** unpack and run `sudo ./install-linux.sh`, then open `https://<server>:8443`.
+
+RDP needs Apache Guacamole's `guacd`. Options, roles and what is left out compared with the desktop app are in the
+README inside the package.
 
 ---
 

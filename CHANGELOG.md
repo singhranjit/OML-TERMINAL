@@ -2,6 +2,13 @@
 
 All notable changes to OML Terminal. Downloads: [omllabs.com/downloads](https://omllabs.com/downloads.html).
 
+## OML-Terminal-WEB 0.1.0 - 2026-12-04
+
+- New: **OML-Terminal-WEB**, a self-hosted browser version of OML Terminal (Windows or Linux). Multi-user sign-in,
+  SSH / Telnet / serial / VNC / RDP (via guacd), SFTP with a text editor, split view, multi-exec, macros, OML Labs links,
+  and the network toolkit. Download from [omllabs.com/downloads](https://omllabs.com/downloads.html).
+- Fixed (core): a local shell on Windows showed nothing when the host program's own output was redirected.
+
 ## 1.1.4 - 2026-11-29
 
 ### Added

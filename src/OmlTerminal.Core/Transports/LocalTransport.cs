@@ -81,6 +81,9 @@ public sealed class LocalTransport : ITerminalTransport
             var startupInfo = new ConPty.STARTUPINFOEX();
             startupInfo.StartupInfo.cb = Marshal.SizeOf<ConPty.STARTUPINFOEX>();
             startupInfo.lpAttributeList = _attributeList;
+            // Give the shell no inherited standard handles, so it uses the pseudo console's. Without this, a host whose
+            // own output is redirected (the web server writing to a log, a service) receives the shell's output itself.
+            startupInfo.StartupInfo.dwFlags = ConPty.STARTF_USESTDHANDLES;
 
             var commandLine = new StringBuilder(BuildCommandLine(_shellPath, _arguments));
             if (_environment is not null) _environmentBlock = BuildEnvironmentBlock(_environment);
@@ -317,6 +320,7 @@ public sealed class LocalTransport : ITerminalTransport
         }
 
         public const uint EXTENDED_STARTUPINFO_PRESENT = 0x00080000;
+        public const int STARTF_USESTDHANDLES = 0x00000100;
         public const uint CREATE_UNICODE_ENVIRONMENT = 0x00000400;
         public const int PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE = 0x00020016;
 
