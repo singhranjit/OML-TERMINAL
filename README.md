@@ -54,11 +54,17 @@ License: [GPL-3.0-or-later](LICENSE)
 ## OML-Terminal-WEB (browser version)
 
 The same engine in your browser, hosted on your own laptop or server: multi-user sign-in, SSH / Telnet / serial / VNC /
-RDP and SFTP, split view and multi-exec, and the network toolkit. Version 0.1.0 is an early release.
+RDP and SFTP, split view and multi-exec, and the network toolkit. Version 0.2.0 is an early release.
+
+New in 0.2.0: session folders with drag and drop, firewall rule review (FortiGate and cloud Terraform), PDF / Excel / CSV
+downloads, two-factor sign-in, an audit log with session replay, time-limited guest links, read-only live sharing, sync
+between browsers, reachability alerts and a configuration score. See the
+[guide](https://omllabs.com/docs.html#terminal-web).
 
 1. Download the Windows or Linux package from [omllabs.com/downloads](https://omllabs.com/downloads.html).
 2. **Windows:** unzip, run `start.cmd`, open <http://localhost:8822> and create the administrator account.
 3. **Linux:** unpack and run `sudo ./install-linux.sh`, then open `https://<server>:8443`.
+4. **Upgrading from 0.1.0:** replace the program folder and keep the data folder.
 
 RDP needs Apache Guacamole's `guacd`. Options, roles and what is left out compared with the desktop app are in the
 README inside the package.

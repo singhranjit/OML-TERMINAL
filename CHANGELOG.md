@@ -2,6 +2,16 @@
 
 All notable changes to OML Terminal. Downloads: [omllabs.com/downloads](https://omllabs.com/downloads.html).
 
+## OML-Terminal-WEB 0.2.0 - 2026-12-05
+
+- New: session folders with drag and drop; firewall rule review for FortiGate and for cloud Terraform output; results
+  as PDF, Excel and CSV.
+- New: two-factor sign-in, audit log with session replay, time-limited guest access links, read-only live sharing, sync
+  of pins, notes, snippets and workspaces, reachability alerts, configuration score, topology to sessions.
+- Fixed: open terminals end when their account is deleted or changed; a folder can no longer be moved into itself; the
+  data folder is readable by its owner only on Linux.
+- [Guide](https://omllabs.com/docs.html#terminal-web) and [download](https://omllabs.com/downloads.html#terminal-web).
+
 ## OML-Terminal-WEB 0.1.0 - 2026-12-04
 
 - New: **OML-Terminal-WEB**, a self-hosted browser version of OML Terminal (Windows or Linux). Multi-user sign-in,
