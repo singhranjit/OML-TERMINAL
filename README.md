@@ -1,3 +1,10 @@
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/oml-labs-on-dark.svg">
+    <img src="docs/brand/oml-labs-on-light.svg" alt="OML Labs: network, system and cloud emulator" width="380">
+  </picture>
+</p>
+
 # OML Terminal
 
 **The network and security engineer's cockpit for Windows.** SSH, Telnet, serial, RDP, VNC and SFTP in tabs and split
