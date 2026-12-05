@@ -2,6 +2,11 @@
 
 All notable changes to OML Terminal. Downloads: [omllabs.com/downloads](https://omllabs.com/downloads.html).
 
+## OML-Terminal-WEB 0.2.2 - 2026-12-05
+
+- Changed: the new OML Labs logo (browser tab, sign-in page and header). The program itself is unchanged from 0.2.1.
+- [Download](https://omllabs.com/downloads.html#terminal-web).
+
 ## 1.1.5 - 2026-12-05
 
 - Changed: the new OML Labs logo for the app icon, the in-app logo and the Linux icons.
