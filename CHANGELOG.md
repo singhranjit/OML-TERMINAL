@@ -2,6 +2,12 @@
 
 All notable changes to OML Terminal. Downloads: [omllabs.com/downloads](https://omllabs.com/downloads.html).
 
+## 1.1.5 - 2026-12-05
+
+- Changed: the new OML Labs logo for the app icon, the in-app logo and the Linux icons.
+- Linux packages move from 1.1.0 to 1.1.5, the same number as the Windows installer.
+- Fixed (core): a local shell on Windows showed nothing when the host program's own output was redirected.
+
 ## OML-Terminal-WEB 0.2.1 - 2026-12-05
 
 - Changed: OML-Terminal-WEB now has its own licence, free to use including at work. The package holds the licence and
