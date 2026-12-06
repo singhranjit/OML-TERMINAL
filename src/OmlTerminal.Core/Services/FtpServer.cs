@@ -6,13 +6,16 @@ namespace OmlTerminal.Core.Services;
 
 /// <summary>
 /// A small FTP server rooted in one folder - the tftpd64 FTP use case: let a device or PC upload/download files over
-/// FTP. Passive mode (PASV) only, which works through NAT and firewalls; anonymous or a single username/password.
-/// Path traversal outside the root is refused. Not TLS - use on a trusted LAN.
+/// FTP. Passive (PASV, EPSV) and active (PORT, EPRT) transfers; anonymous or a single username/password. Nothing
+/// outside the folder is reached, and data connections are only ever made with the client that signed in.
+/// Not TLS - use on a trusted LAN.
 /// </summary>
 public sealed class FtpServer : NetworkServiceBase
 {
+    private const int MaxClients = 20;
     private readonly int _port;
     private TcpListener? _listener;
+    private int _clients;
 
     public string RootDirectory { get; }
     public string BindAddress { get; }
@@ -22,6 +25,7 @@ public sealed class FtpServer : NetworkServiceBase
     public bool ReadOnly { get; }
     /// <summary>Passive data ports handed out to clients. Keep a small range you can open on a firewall.</summary>
     public (int From, int To) PassivePorts { get; init; } = (50000, 50100);
+    public SignInGuard Guard { get; init; } = new();
 
     public override string Name => "FTP server";
 
@@ -58,7 +62,12 @@ public sealed class FtpServer : NetworkServiceBase
             TcpClient client;
             try { client = await listener.AcceptTcpClientAsync(); }
             catch { break; }
-            _ = Task.Run(() => new FtpSession(this, client).RunAsync());
+            if (Interlocked.Increment(ref _clients) > MaxClients) { Interlocked.Decrement(ref _clients); client.Dispose(); continue; }
+            _ = Task.Run(async () =>
+            {
+                try { await new FtpSession(this, client).RunAsync(); }
+                finally { Interlocked.Decrement(ref _clients); }
+            });
         }
     }
 
@@ -66,32 +75,26 @@ public sealed class FtpServer : NetworkServiceBase
 
     /// <summary>Resolves a client path (absolute from the FTP root, or relative to the session dir) to a real path
     /// inside the root, or null if it escapes the root.</summary>
-    internal string? Resolve(string sessionDir, string requested)
-    {
-        var combined = requested.StartsWith('/') ? requested : sessionDir.TrimEnd('/') + "/" + requested;
-        var full = Path.GetFullPath(Path.Combine(RootDirectory, combined.Replace('/', Path.DirectorySeparatorChar).TrimStart(Path.DirectorySeparatorChar)));
-        var root = Path.GetFullPath(RootDirectory);
-        return full == root || full.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) ? full : null;
-    }
-
-    internal IPAddress LocalAddressFor(IPAddress client)
-    {
-        if (BindAddress != "0.0.0.0") return IPAddress.Parse(BindAddress);
-        // Reply with an address the client can reach - the primary LAN IP.
-        return IPAddress.TryParse(LocalAddresses.PrimaryIpv4(), out var ip) ? ip : IPAddress.Loopback;
-    }
+    internal string? Resolve(string sessionDir, string requested) =>
+        SharedFolder.Resolve(RootDirectory, requested.StartsWith('/') ? requested : sessionDir.TrimEnd('/') + "/" + requested);
 }
 
 /// <summary>One control connection. Speaks just enough FTP for real clients (Windows, WinSCP, FileZilla, IOS 'copy ftp').</summary>
 internal sealed class FtpSession(FtpServer server, TcpClient control)
 {
-    private readonly IPEndPoint _peer = (IPEndPoint)control.Client.RemoteEndPoint!;
+    private static readonly TimeSpan Idle = TimeSpan.FromMinutes(10), DataWait = TimeSpan.FromSeconds(30);
+
+    private readonly IPEndPoint _peer = Plain((IPEndPoint)control.Client.RemoteEndPoint!);
+    private readonly IPAddress _local = Plain((IPEndPoint)control.Client.LocalEndPoint!).Address;
     private StreamWriter _out = null!;
     private string _dir = "/";
     private bool _authenticated;
     private string? _pendingUser;
     private TcpListener? _pasv;
+    private IPEndPoint? _active;
     private string _renameFrom = "";
+
+    private static IPEndPoint Plain(IPEndPoint e) => e.Address.IsIPv4MappedToIPv6 ? new IPEndPoint(e.Address.MapToIPv4(), e.Port) : e;
 
     public async Task RunAsync()
     {
@@ -102,21 +105,28 @@ internal sealed class FtpSession(FtpServer server, TcpClient control)
             _out = new StreamWriter(stream, new UTF8Encoding(false)) { NewLine = "\r\n", AutoFlush = true };
             using var reader = new StreamReader(stream, Encoding.UTF8);
             server.Report(LogLevel.Info, _peer, "Connected");
+            if (server.Guard.IsBlocked(_peer.Address)) { await Send(421, "Too many wrong passwords from this address. Try again later."); return; }
             await Send(220, "OML Terminal FTP ready");
 
-            string? line;
-            while (server.IsRunning && (line = await reader.ReadLineAsync()) is not null)
+            while (server.IsRunning)
             {
+                var line = await reader.ReadLineAsync().WaitAsync(Idle);
+                if (line is null) break;
+                if (line.Length > 4096) break;
                 var space = line.IndexOf(' ');
                 var cmd = (space < 0 ? line : line[..space]).ToUpperInvariant();
                 var arg = space < 0 ? "" : line[(space + 1)..];
-                if (cmd is not ("PASS")) server.Report(LogLevel.Receive, _peer, $"{cmd} {(cmd == "PASS" ? "***" : arg)}".Trim());
-                if (!await Handle(cmd, arg)) break;
+                if (cmd != "PASS") server.Report(LogLevel.Receive, _peer, $"{cmd} {arg}".Trim());
+                bool more;
+                try { more = await Handle(cmd, arg); }
+                catch (UnauthorizedAccessException) { await Send(550, "Permission denied"); continue; }
+                catch (Exception e) when (e is IOException or SocketException or TimeoutException or ArgumentException) { await Send(550, "That did not work"); server.Report(LogLevel.Error, _peer, e.Message); continue; }
+                if (!more) break;
             }
         }
-        catch (IOException) { }
+        catch (Exception e) when (e is IOException or TimeoutException or ObjectDisposedException) { }
         catch (Exception ex) { server.Report(LogLevel.Error, _peer, ex.Message); }
-        finally { try { _pasv?.Stop(); } catch { } server.Report(LogLevel.Info, _peer, "Disconnected"); }
+        finally { ForgetData(); server.Report(LogLevel.Info, _peer, "Disconnected"); }
     }
 
     private async Task<bool> Handle(string cmd, string arg)
@@ -130,13 +140,15 @@ internal sealed class FtpSession(FtpServer server, TcpClient control)
         {
             case "USER":
                 _pendingUser = arg;
-                if (server.AllowAnonymous) { _authenticated = true; await Send(230, "Anonymous access granted"); }
+                _authenticated = server.AllowAnonymous;
+                if (server.AllowAnonymous) await Send(230, "Anonymous access granted");
                 else await Send(331, "Password required");
                 return true;
             case "PASS":
-                _authenticated = server.AllowAnonymous || (_pendingUser == server.Username && arg == server.Password);
+                _authenticated = server.AllowAnonymous || server.Guard.Check(_peer.Address, _pendingUser, arg, server.Username!, server.Password ?? "");
+                if (!_authenticated) await Task.Delay(1000);
                 await Send(_authenticated ? 230 : 530, _authenticated ? "Logged in" : "Login incorrect");
-                return true;
+                return _authenticated || !server.Guard.IsBlocked(_peer.Address);
             case "SYST": await Send(215, "UNIX Type: L8"); return true;
             case "FEAT": await SendFeat(); return true;
             case "OPTS": await Send(200, "OK"); return true;
@@ -144,9 +156,12 @@ internal sealed class FtpSession(FtpServer server, TcpClient control)
             case "PWD": case "XPWD": await Send(257, $"\"{_dir}\" is the current directory"); return true;
             case "CWD": case "XCWD": return await ChangeDir(arg);
             case "CDUP": return await ChangeDir("..");
-            case "PASV": await OpenPasv(); return true;
-            case "LIST": await Transfer(() => Listing(arg, full: true)); return true;
-            case "NLST": await Transfer(() => Listing(arg, full: false)); return true;
+            case "PASV": await OpenPassive(extended: false); return true;
+            case "EPSV": await OpenPassive(extended: true); return true;
+            case "PORT": await UseActive(ParsePort(arg)); return true;
+            case "EPRT": await UseActive(ParseExtendedPort(arg)); return true;
+            case "LIST": await Transfer(data => Write(data, Listing(arg, full: true))); return true;
+            case "NLST": await Transfer(data => Write(data, Listing(arg, full: false))); return true;
             case "RETR": await Retrieve(arg); return true;
             case "STOR": await Store(arg); return true;
             case "SIZE": await SizeCmd(arg); return true;
@@ -164,6 +179,7 @@ internal sealed class FtpSession(FtpServer server, TcpClient control)
     private async Task SendFeat()
     {
         await _out.WriteLineAsync("211-Features:");
+        await _out.WriteLineAsync(" EPSV");
         await _out.WriteLineAsync(" PASV");
         await _out.WriteLineAsync(" SIZE");
         await _out.WriteLineAsync(" UTF8");
@@ -175,8 +191,7 @@ internal sealed class FtpSession(FtpServer server, TcpClient control)
         var target = arg == ".." ? ParentOf(_dir) : (arg.StartsWith('/') ? arg : _dir.TrimEnd('/') + "/" + arg);
         var real = server.Resolve("/", target);
         if (real is null || !Directory.Exists(real)) { await Send(550, "No such directory"); return true; }
-        _dir = "/" + Path.GetRelativePath(server.RootDirectory, real).Replace('\\', '/').TrimStart('.').TrimStart('/');
-        if (_dir == "/") { } else _dir = "/" + _dir.Trim('/');
+        _dir = SharedFolder.Virtual(server.RootDirectory, real);
         await Send(250, $"Directory changed to {_dir}");
         return true;
     }
@@ -188,91 +203,136 @@ internal sealed class FtpSession(FtpServer server, TcpClient control)
         return i <= 0 ? "/" : t[..i];
     }
 
-    private async Task OpenPasv()
+    // ---------- the data connection ----------
+
+    private void ForgetData()
     {
-        _pasv?.Stop();
+        try { _pasv?.Stop(); } catch { }
+        _pasv = null;
+        _active = null;
+    }
+
+    private async Task OpenPassive(bool extended)
+    {
+        ForgetData();
         var (from, to) = server.PassivePorts;
         if (from > to) (from, to) = (to, from); // a range typed backwards still means the same ports
         for (int port = from; port <= to; port++)
         {
             try
             {
-                _pasv = new TcpListener(IPAddress.Any, port);
+                // The address the client already reached us on is the one it can reach again.
+                _pasv = new TcpListener(_local, port);
                 _pasv.Start();
-                var ip = server.LocalAddressFor(_peer.Address).GetAddressBytes();
+                if (extended) { await Send(229, $"Entering Extended Passive Mode (|||{port}|)"); return; }
+                var ip = _local.GetAddressBytes();
                 await Send(227, $"Entering Passive Mode ({ip[0]},{ip[1]},{ip[2]},{ip[3]},{port / 256},{port % 256})");
                 return;
             }
-            catch (SocketException) { }
+            catch (SocketException) { _pasv = null; }
         }
         await Send(425, "No free passive port");
     }
 
-    private async Task Transfer(Func<string> body)
+    private static IPEndPoint? ParsePort(string arg)
     {
-        if (_pasv is null) { await Send(425, "Use PASV first"); return; }
-        await Send(150, "Opening data connection");
+        var n = arg.Split(',');
+        if (n.Length != 6 || !n.All(x => byte.TryParse(x.Trim(), out _))) return null;
+        var b = n.Select(x => byte.Parse(x.Trim())).ToArray();
+        return new IPEndPoint(new IPAddress(b[..4]), b[4] * 256 + b[5]);
+    }
+
+    private static IPEndPoint? ParseExtendedPort(string arg)
+    {
+        var parts = arg.Length > 1 ? arg.Split(arg[0]) : [];
+        return parts.Length >= 4 && IPAddress.TryParse(parts[2], out var ip) && int.TryParse(parts[3], out var port) && port is > 0 and <= 65535 ? new IPEndPoint(ip, port) : null;
+    }
+
+    private async Task UseActive(IPEndPoint? target)
+    {
+        ForgetData();
+        // Connecting anywhere else would let a client aim this server at a third machine.
+        if (target is null || !target.Address.Equals(_peer.Address) || target.Port < 1024) { await Send(501, "Only your own address can be used"); return; }
+        _active = target;
+        await Send(200, "OK");
+    }
+
+    private async Task<TcpClient> OpenData()
+    {
+        if (_active is { } target)
+        {
+            var outgoing = new TcpClient(target.AddressFamily);
+            try { await outgoing.ConnectAsync(target).WaitAsync(DataWait); return outgoing; }
+            catch { outgoing.Dispose(); throw; }
+        }
+        using var stop = new CancellationTokenSource(DataWait);
+        while (true)
+        {
+            TcpClient incoming;
+            try { incoming = await _pasv!.AcceptTcpClientAsync(stop.Token); }
+            catch (OperationCanceledException) { throw new TimeoutException("The client did not open the data connection."); }
+            if (Plain((IPEndPoint)incoming.Client.RemoteEndPoint!).Address.Equals(_peer.Address)) return incoming;
+            server.Report(LogLevel.Warning, _peer, "Refused a data connection from another address");
+            incoming.Dispose();
+        }
+    }
+
+    private async Task<bool> Transfer(Func<Stream, Task> body, string opening = "Opening data connection")
+    {
+        if (_pasv is null && _active is null) { await Send(425, "Use PASV or PORT first"); return false; }
+        await Send(150, opening);
         try
         {
-            using var data = await _pasv.AcceptTcpClientAsync();
-            using var writer = new StreamWriter(data.GetStream(), new UTF8Encoding(false)) { NewLine = "\r\n" };
-            await writer.WriteAsync(body());
-            await writer.FlushAsync();
+            using var data = await OpenData();
+            await body(data.GetStream());
         }
-        finally { _pasv.Stop(); _pasv = null; }
+        finally { ForgetData(); }
         await Send(226, "Transfer complete");
+        return true;
     }
+
+    private static async Task Write(Stream data, string text) => await data.WriteAsync(new UTF8Encoding(false).GetBytes(text));
 
     private string Listing(string arg, bool full)
     {
-        var real = server.Resolve(_dir, string.IsNullOrWhiteSpace(arg) || arg.StartsWith('-') ? "" : arg) ?? server.RootDirectory;
-        if (!Directory.Exists(real)) return "";
+        var real = server.Resolve(_dir, string.IsNullOrWhiteSpace(arg) || arg.StartsWith('-') ? "" : arg);
+        if (real is null || !Directory.Exists(real)) return "";
         var sb = new StringBuilder();
-        foreach (var d in Directory.GetDirectories(real))
-            sb.Append(full ? $"drwxr-xr-x 1 owner group 0 {Fmt(Directory.GetLastWriteTime(d))} {Path.GetFileName(d)}\r\n" : Path.GetFileName(d) + "\r\n");
-        foreach (var f in Directory.GetFiles(real))
+        foreach (var entry in new DirectoryInfo(real).EnumerateFileSystemInfos().Where(e => e.LinkTarget is null).OrderBy(e => e is FileInfo).ThenBy(e => e.Name, StringComparer.Ordinal))
         {
-            var fi = new FileInfo(f);
-            sb.Append(full ? $"-rw-r--r-- 1 owner group {fi.Length} {Fmt(fi.LastWriteTime)} {fi.Name}\r\n" : fi.Name + "\r\n");
+            if (!full) sb.Append(entry.Name).Append("\r\n");
+            else sb.Append(entry is FileInfo f ? $"-rw-r--r-- 1 owner group {f.Length} {Fmt(f.LastWriteTime)} {f.Name}\r\n" : $"drwxr-xr-x 1 owner group 0 {Fmt(entry.LastWriteTime)} {entry.Name}\r\n");
         }
         return sb.ToString();
     }
 
     private static string Fmt(DateTime t) => t.ToString("MMM dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
 
+    // ---------- files ----------
+
     private async Task Retrieve(string arg)
     {
         var real = server.Resolve(_dir, arg);
         if (real is null || !File.Exists(real)) { await Send(550, "File not found"); return; }
-        if (_pasv is null) { await Send(425, "Use PASV first"); return; }
-        await Send(150, $"Sending {Path.GetFileName(real)}");
-        try
-        {
-            using var data = await _pasv.AcceptTcpClientAsync();
-            await using var file = File.OpenRead(real);
-            await file.CopyToAsync(data.GetStream());
-        }
-        finally { _pasv.Stop(); _pasv = null; }
-        await Send(226, "Transfer complete");
-        server.Report(LogLevel.Send, _peer, $"Sent {arg}");
+        if (await Transfer(async data =>
+            {
+                await using var file = File.OpenRead(real);
+                await file.CopyToAsync(data);
+            }, $"Sending {Path.GetFileName(real)}"))
+            server.Report(LogLevel.Send, _peer, $"Sent {arg}");
     }
 
     private async Task Store(string arg)
     {
         if (server.ReadOnly) { await Send(550, "Server is read-only"); return; }
         var real = server.Resolve(_dir, arg);
-        if (real is null) { await Send(553, "Illegal path"); return; }
-        if (_pasv is null) { await Send(425, "Use PASV first"); return; }
-        await Send(150, $"Receiving {Path.GetFileName(real)}");
-        try
-        {
-            using var data = await _pasv.AcceptTcpClientAsync();
-            await using var file = File.Create(real);
-            await data.GetStream().CopyToAsync(file);
-        }
-        finally { _pasv.Stop(); _pasv = null; }
-        await Send(226, "Transfer complete");
-        server.Report(LogLevel.Success, _peer, $"Received {arg}");
+        if (real is null || Directory.Exists(real)) { await Send(553, "Illegal path"); return; }
+        if (await Transfer(async data =>
+            {
+                await using var file = File.Create(real);
+                await data.CopyToAsync(file);
+            }, $"Receiving {Path.GetFileName(real)}"))
+            server.Report(LogLevel.Success, _peer, $"Received {arg}");
     }
 
     private async Task SizeCmd(string arg)
@@ -304,7 +364,7 @@ internal sealed class FtpSession(FtpServer server, TcpClient control)
     {
         if (server.ReadOnly) { await Send(550, "Server is read-only"); return; }
         var real = server.Resolve(_dir, arg);
-        if (real is null || !Directory.Exists(real)) { await Send(550, "No such directory"); return; }
+        if (real is null || !Directory.Exists(real) || SharedFolder.Virtual(server.RootDirectory, real) == "/") { await Send(550, "No such directory"); return; }
         Directory.Delete(real, false);
         await Send(250, "Removed");
     }
@@ -314,7 +374,7 @@ internal sealed class FtpSession(FtpServer server, TcpClient control)
         if (server.ReadOnly) { await Send(550, "Server is read-only"); return; }
         var from = server.Resolve(_dir, _renameFrom);
         var to = server.Resolve(_dir, arg);
-        if (from is null || to is null || !File.Exists(from)) { await Send(550, "Rename failed"); return; }
+        if (from is null || to is null || !File.Exists(from) || Directory.Exists(to)) { await Send(550, "Rename failed"); return; }
         File.Move(from, to, true);
         await Send(250, "Renamed");
     }

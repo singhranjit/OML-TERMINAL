@@ -61,8 +61,12 @@ License: [GPL-3.0-or-later](LICENSE)
 ## OML-Terminal-WEB (browser version)
 
 The same engine in your browser, hosted on your own laptop or server: multi-user sign-in, SSH / Telnet / serial / VNC /
-RDP and SFTP, split view and multi-exec, and the network toolkit. Version 0.2.1 is an early release. It is free to use,
+RDP and SFTP, split view and multi-exec, and the network toolkit. Version 0.3.0 is an early release. It is free to use,
 including at work, under its own licence inside the package; the GPL-3.0 licence of this repository covers the desktop app.
+
+New in 0.3.0: import of sessions from SecureCRT, MobaXterm, PuTTY, SuperPuTTY and others, with a preview; it answers on
+your network by default (HTTPS only for other computers); a File Servers page for SFTP/SCP, FTP and TFTP; and new tools
+(TLS and HTTP checks, RADIUS, NTP, Wake-on-LAN, SNMP traps).
 
 New in 0.2.0: session folders with drag and drop, firewall rule review (FortiGate and cloud Terraform), PDF / Excel / CSV
 downloads, two-factor sign-in, an audit log with session replay, time-limited guest links, read-only live sharing, sync

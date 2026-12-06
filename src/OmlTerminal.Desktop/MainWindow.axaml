@@ -15,6 +15,9 @@
         <Separator />
         <MenuItem x:Name="LogMenu" Header="_Log Session to File" Click="Log_Click" />
         <MenuItem Header="_Import">
+          <MenuItem Header="From _Other Programs (files)..." Click="ImportOthers_Click" />
+          <MenuItem Header="From Other Programs (_folder)..." Click="ImportOthersFolder_Click" />
+          <Separator />
           <MenuItem Header="From _PuTTY..." Click="ImportPutty_Click" />
           <MenuItem Header="From _MobaXterm..." Click="ImportMobaXterm_Click" />
           <MenuItem Header="From _SecureCRT..." Click="ImportSecureCrt_Click" />

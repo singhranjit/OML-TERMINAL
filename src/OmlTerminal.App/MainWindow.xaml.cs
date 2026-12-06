@@ -1582,6 +1582,32 @@ public sealed partial class MainWindow : Window
         await FinishImportAsync(found, "SecureCRT", System.IO.Path.GetFileName(folder));
     }
 
+    // SecureCRT, MobaXterm, PuTTY, SuperPuTTY, mRemoteNG, OpenSSH and .rdp files: the kind is worked out from each file.
+    private async void ImportOthers_Click(object sender, RoutedEventArgs e)
+    {
+        var picker = new Windows.Storage.Pickers.FileOpenPicker();
+        WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(App.MainWindow));
+        picker.FileTypeFilter.Add("*");
+        var files = await picker.PickMultipleFilesAsync();
+        await ImportPathsAsync(files.Select(f => f.Path).ToList());
+    }
+
+    private async void ImportOthersFolder_Click(object sender, RoutedEventArgs e)
+    {
+        if (await ToolUiPickFolderAsync() is { } folder) await ImportPathsAsync([folder]);
+    }
+
+    private async Task ImportPathsAsync(List<string> paths)
+    {
+        if (paths.Count == 0) return;
+        ImportOutcome found;
+        try { found = await Task.Run(() => SessionImport.ReadPaths(paths)); }
+        catch (Exception ex) { await MessageAsync("Could not read the files", ex.Message); return; }
+        if (found.Sessions.Count == 0) { await MessageAsync("Import sessions", "No sessions were found.\n\n" + string.Join("\n", found.Skipped.Take(10))); return; }
+        var source = string.Join(", ", found.Sources);
+        await FinishImportAsync(found.Sessions.ToList(), source, source);
+    }
+
     private static async Task<string?> ToolUiPickFolderAsync()
     {
         var picker = new Windows.Storage.Pickers.FolderPicker();

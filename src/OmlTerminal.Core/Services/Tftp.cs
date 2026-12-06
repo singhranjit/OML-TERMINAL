@@ -172,7 +172,6 @@ public sealed class TftpServer : NetworkServiceBase
 
         using var socket = new UdpClient(new IPEndPoint(IPAddress.Parse(BindAddress), 0));
         socket.Connect(client);
-        socket.Client.ReceiveTimeout = 5000;
 
         try
         {
@@ -184,7 +183,7 @@ public sealed class TftpServer : NetworkServiceBase
             else if (op == Tftp.Op.Wrq)
             {
                 if (!AllowWrite) { await socket.SendAsync(Tftp.Error(Tftp.ErrorCode.AccessViolation, "Uploads disabled")); Log(LogLevel.Warning, client, $"WRQ {filename}: uploads disabled"); return; }
-                if (path is null) { await socket.SendAsync(Tftp.Error(Tftp.ErrorCode.AccessViolation, "Illegal path")); return; }
+                if (path is null || Directory.Exists(path)) { await socket.SendAsync(Tftp.Error(Tftp.ErrorCode.AccessViolation, "Illegal path")); return; }
                 if (File.Exists(path) && !AllowOverwrite) { await socket.SendAsync(Tftp.Error(Tftp.ErrorCode.FileExists, "File exists")); Log(LogLevel.Warning, client, $"WRQ {filename}: already exists"); return; }
                 await ReceiveFileAsync(socket, client, path, filename, options);
             }
@@ -197,16 +196,17 @@ public sealed class TftpServer : NetworkServiceBase
         await using var file = File.OpenRead(path);
         int blockSize = Tftp.DefaultBlockSize;
         var accepted = NegotiateOptions(options, file.Length, ref blockSize);
-        if (accepted.Count > 0 && !await ExpectAckAsync(socket, Tftp.OAck(accepted), 0)) return;
+        var wait = Wait(accepted);
+        if (accepted.Count > 0 && !await ExpectAckAsync(socket, Tftp.OAck(accepted), 0, wait)) return;
 
         Log(LogLevel.Send, client, $"RRQ {filename} ({file.Length:N0} bytes, blksize {blockSize})");
-        ushort block = accepted.Count > 0 ? (ushort)1 : (ushort)1;
+        ushort block = 1;
         var buffer = new byte[blockSize];
         int read;
         do
         {
-            read = await file.ReadAsync(buffer.AsMemory(0, blockSize));
-            if (!await ExpectAckAsync(socket, Tftp.Data(block, buffer.AsSpan(0, read)), block)) { Log(LogLevel.Error, client, $"{filename}: no ACK for block {block}"); return; }
+            read = await file.ReadAtLeastAsync(buffer.AsMemory(0, blockSize), blockSize, throwOnEndOfStream: false);
+            if (!await ExpectAckAsync(socket, Tftp.Data(block, buffer.AsSpan(0, read)), block, wait)) { Log(LogLevel.Error, client, $"{filename}: no ACK for block {block}"); return; }
             block++;
         } while (read == blockSize && KeepRunning);
         Log(LogLevel.Success, client, $"Sent {filename}");
@@ -216,29 +216,59 @@ public sealed class TftpServer : NetworkServiceBase
     {
         int blockSize = Tftp.DefaultBlockSize;
         var accepted = NegotiateOptions(options, null, ref blockSize);
-        await socket.SendAsync(accepted.Count > 0 ? Tftp.OAck(accepted) : Tftp.Ack(0));
+        var wait = Wait(accepted);
+        var last = accepted.Count > 0 ? Tftp.OAck(accepted) : Tftp.Ack(0);
+        await socket.SendAsync(last);
 
         Log(LogLevel.Receive, client, $"WRQ {filename} (blksize {blockSize})");
-        await using var file = File.Create(path);
-        ushort expected = 1;
-        long total = 0;
-        while (KeepRunning)
+        // Written beside the real name and moved when whole, so a broken upload never replaces a good file.
+        var partial = $"{path}.{Guid.NewGuid():N}.part";
+        try
         {
-            UdpReceiveResult res;
-            try { res = await socket.ReceiveAsync(); } catch { Log(LogLevel.Error, client, $"{filename}: receive timed out"); return; }
-            if (Tftp.PeekOp(res.Buffer) != Tftp.Op.Data) return;
-            var block = Tftp.Block(res.Buffer);
-            if (block == expected)
-            {
-                var data = res.Buffer.AsMemory(4);
-                await file.WriteAsync(data);
-                total += data.Length;
-                await socket.SendAsync(Tftp.Ack(block));
-                expected++;
-                if (data.Length < blockSize) { Log(LogLevel.Success, client, $"Received {filename} ({total:N0} bytes)"); return; }
-            }
-            else await socket.SendAsync(Tftp.Ack((ushort)(expected - 1))); // duplicate: re-ack
+            ushort expected = 1;
+            long total = 0;
+            var silent = 0;
+            var done = false;
+            await using (var file = File.Create(partial))
+                while (KeepRunning && !done)
+                {
+                    var res = await ReceiveAsync(socket, wait);
+                    if (res is null)
+                    {
+                        if (++silent > 4) { Log(LogLevel.Error, client, $"{filename}: receive timed out"); return; }
+                        await socket.SendAsync(last);
+                        continue;
+                    }
+                    silent = 0;
+                    if (res.Length < 4 || Tftp.PeekOp(res) != Tftp.Op.Data) return;
+                    if (Tftp.Block(res) != expected) { await socket.SendAsync(last); continue; } // duplicate: re-ack
+                    var data = res.AsMemory(4);
+                    await file.WriteAsync(data);
+                    total += data.Length;
+                    done = data.Length < blockSize;
+                    last = Tftp.Ack(expected);
+                    expected++;
+                    if (!done) await socket.SendAsync(last);
+                }
+            if (!done) return;
+            File.Move(partial, path, AllowOverwrite);
+            Log(LogLevel.Success, client, $"Received {filename} ({total:N0} bytes)");
+            await socket.SendAsync(last); // acknowledged only once the file is really there
         }
+        finally { File.Delete(partial); }
+    }
+
+    private static TimeSpan Wait(Dictionary<string, string> accepted) =>
+        TimeSpan.FromSeconds(accepted.TryGetValue("timeout", out var t) ? int.Parse(t) : 3);
+
+    /// <summary>The next packet, or null when none came in time. A socket's own receive timeout does not apply to
+    /// asynchronous reads, so the wait is bounded here.</summary>
+    private static async Task<byte[]?> ReceiveAsync(UdpClient socket, TimeSpan wait)
+    {
+        using var stop = new CancellationTokenSource(wait);
+        try { return (await socket.ReceiveAsync(stop.Token)).Buffer; }
+        catch (OperationCanceledException) { return null; }
+        catch (SocketException) { return null; }
     }
 
     private static Dictionary<string, string> NegotiateOptions(Dictionary<string, string> requested, long? fileLength, ref int blockSize)
@@ -255,28 +285,21 @@ public sealed class TftpServer : NetworkServiceBase
     }
 
     /// <summary>Sends a packet and waits for the ACK of <paramref name="expectedBlock"/>, retrying a few times.</summary>
-    private static async Task<bool> ExpectAckAsync(UdpClient socket, byte[] packet, ushort expectedBlock)
+    private static async Task<bool> ExpectAckAsync(UdpClient socket, byte[] packet, ushort expectedBlock, TimeSpan wait)
     {
-        for (int attempt = 0; attempt < 4; attempt++)
+        for (int attempt = 0; attempt < 5; attempt++)
         {
             await socket.SendAsync(packet);
-            try
+            while (await ReceiveAsync(socket, wait) is { Length: >= 4 } reply)
             {
-                var res = await socket.ReceiveAsync();
-                if (Tftp.PeekOp(res.Buffer) == Tftp.Op.Ack && Tftp.Block(res.Buffer) == expectedBlock) return true;
-                if (Tftp.PeekOp(res.Buffer) == Tftp.Op.Error) return false;
+                if (Tftp.PeekOp(reply) == Tftp.Op.Error) return false;
+                // An acknowledgement of an older block is ignored rather than answered, or every block would go twice.
+                if (Tftp.PeekOp(reply) == Tftp.Op.Ack && Tftp.Block(reply) == expectedBlock) return true;
             }
-            catch (SocketException) { /* timeout: retransmit */ }
         }
         return false;
     }
 
     /// <summary>Resolves a requested filename inside the root, refusing anything that escapes it (path traversal).</summary>
-    private string? ResolvePath(string filename)
-    {
-        var clean = filename.Replace('\\', '/').TrimStart('/');
-        var full = Path.GetFullPath(Path.Combine(RootDirectory, clean));
-        var root = Path.GetFullPath(RootDirectory);
-        return full.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || full == root ? full : null;
-    }
+    private string? ResolvePath(string filename) => SharedFolder.Resolve(RootDirectory, filename);
 }

@@ -57,6 +57,8 @@
                             <KeyboardAccelerator Modifiers="Control,Shift" Key="O" />
                         </MenuFlyoutItem.KeyboardAccelerators>
                     </MenuFlyoutItem>
+                    <MenuFlyoutItem Text="Import from other programs (files)..." Click="ImportOthers_Click" />
+                    <MenuFlyoutItem Text="Import from other programs (folder)..." Click="ImportOthersFolder_Click" />
                     <MenuFlyoutItem Text="Import from PuTTY..." Click="ImportPutty_Click" />
                     <MenuFlyoutItem Text="Import from MobaXterm..." Click="ImportMobaXterm_Click" />
                     <MenuFlyoutItem Text="Import from SecureCRT..." Click="ImportSecureCrt_Click" />

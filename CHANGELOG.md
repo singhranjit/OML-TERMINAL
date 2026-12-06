@@ -2,6 +2,23 @@
 
 All notable changes to OML Terminal. Downloads: [omllabs.com/downloads](https://omllabs.com/downloads.html).
 
+## OML-Terminal-WEB 0.3.0 - 2026-12-06
+
+- New: import sessions from SecureCRT, MobaXterm, PuTTY, SuperPuTTY, mRemoteNG, OpenSSH config, .rdp, CSV and zip
+  files, with a preview and folders kept.
+- New: it answers on your network by default, over HTTPS for other computers; `--local-only` turns that off.
+- New: File Servers page with SFTP/SCP, FTP and TFTP, a shared folder, device commands and an activity log.
+- New: TLS and HTTP checks, RADIUS test, NTP check, Wake-on-LAN and an SNMP trap receiver.
+- Fixed: TFTP receives never timed out; the shared-folder path check ignored case on Linux; SecureCRT serial speeds were
+  read as decimal instead of hex.
+- [Guide](https://omllabs.com/docs.html#terminal-web) and [download](https://omllabs.com/downloads.html#terminal-web).
+
+## Unreleased (desktop app)
+
+- New (core): the same session import, SFTP/SCP server, FTP and TFTP hardening and network tools as OML-Terminal-WEB 0.3.0.
+- New: File menu entries "From Other Programs (files)" and "(folder)" on Linux and macOS. The Windows screen has the same
+  entries but has not been built or tried yet.
+
 ## OML-Terminal-WEB 0.2.2 - 2026-12-05
 
 - Changed: the new OML Labs logo (browser tab, sign-in page and header). The program itself is unchanged from 0.2.1.

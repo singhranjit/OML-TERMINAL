@@ -64,6 +64,9 @@ public static class PuttySessionImporter
     private static List<ImportedSession> Sorted(List<ImportedSession> results) =>
         results.OrderBy(r => r.Profile.Name, StringComparer.OrdinalIgnoreCase).ToList();
 
+    /// <summary>One session from its stored values, wherever they were read from. Null when it is not a usable session.</summary>
+    public static ImportedSession? FromValues(string encodedName, Func<string, object?> get) => Map(encodedName, get);
+
     private static ImportedSession? Map(string encodedName, Func<string, object?> get)
     {
         if (encodedName == PuttyLegacyProfile.SessionName) return null;

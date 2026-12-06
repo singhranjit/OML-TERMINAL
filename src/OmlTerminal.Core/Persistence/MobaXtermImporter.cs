@@ -101,5 +101,9 @@ public static class MobaXtermImporter
         return new ImportResult(profile);
     }
 
-    private static string Field(string[] fields, int index) => index < fields.Length ? fields[index].Trim() : "";
+    private static string Field(string[] fields, int index) => index < fields.Length ? Unescape(fields[index].Trim()) : "";
+
+    /// <summary>MobaXterm writes the characters its own format uses as words.</summary>
+    private static string Unescape(string value) => value.Replace("__DIEZE__", "#").Replace("__PTVIRG__", ";")
+        .Replace("__DBLQUO__", "\"").Replace("__PIPE__", "|").Replace("__PERCENT__", "%");
 }

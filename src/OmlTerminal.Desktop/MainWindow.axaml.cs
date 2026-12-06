@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using OmlTerminal.App.ViewModels;
 using OmlTerminal.Core.Macros;
@@ -273,6 +274,43 @@ public partial class MainWindow : Window
         // A re-imported export would otherwise collide with the sessions it came from.
         foreach (var p in found) p.Id = Guid.NewGuid();
         await ImportAsync(found, "Import sessions", Path.GetFileName(path));
+    }
+
+    // SecureCRT, MobaXterm, PuTTY, SuperPuTTY, mRemoteNG, OpenSSH and .rdp files: the kind is worked out from each file.
+    private async void ImportOthers_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_vm.IsLocked) return;
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = "Import sessions from other programs", AllowMultiple = true });
+        await ImportPathsAsync(files.Select(f => f.TryGetLocalPath()).OfType<string>().ToList());
+    }
+
+    private async void ImportOthersFolder_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_vm.IsLocked) return;
+        if (await ToolUi.PickFolderAsync() is { } folder) await ImportPathsAsync([folder]);
+    }
+
+    private async Task ImportPathsAsync(List<string> paths)
+    {
+        if (paths.Count == 0) return;
+        const string title = "Import sessions";
+        ImportOutcome found;
+        try
+        {
+            found = await Task.Run(() => SessionImport.ReadPaths(paths));
+            if (found.Sessions.Any(s => s.Note?.Contains("Passphrase") == true)
+                && await Dialogs.PromptAsync(this, title, "Some SecureCRT passwords are protected by a Configuration Passphrase. Enter it to bring them over, or leave it blank.", password: true, okText: "Continue") is { Length: > 0 } pass)
+                found = await Task.Run(() => SessionImport.ReadPaths(paths, pass));
+        }
+        catch (Exception ex) { await Dialogs.MessageAsync(this, "Couldn't read the files", ex.Message); return; }
+        if (found.Sessions.Count == 0)
+        {
+            await Dialogs.MessageAsync(this, title, "No sessions were found.\n\n" + string.Join("\n", found.Skipped.Take(10)));
+            return;
+        }
+        var notes = found.Sessions.Where(s => s.Note is not null).Select(s => $"{s.Profile.Name}: {s.Note}").ToList();
+        var note = notes.Count == 0 ? null : string.Join("\n", notes.Take(4)) + (notes.Count > 4 ? $"\n…and {notes.Count - 4} more with notes." : "");
+        await ImportAsync(found.Sessions.Select(s => s.Profile).ToList(), title, string.Join(", ", found.Sources), note);
     }
 
     private async Task ImportResultsAsync(List<ImportResult> found, string source, string sourceName)

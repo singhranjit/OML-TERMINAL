@@ -17,6 +17,12 @@ public static class SecureCrtImporter
     public static List<ImportResult> ParseSession(string iniText, string folder, string configPassphrase = "")
     {
         var fields = ParseFields(iniText);
+        return FromFields(fields, fields.GetValueOrDefault("_session_name") ?? "", folder, configPassphrase);
+    }
+
+    /// <summary>Builds the session from SecureCRT's named values, however they were stored. Numbers are hexadecimal.</summary>
+    public static List<ImportResult> FromFields(IReadOnlyDictionary<string, string> fields, string name, string folder, string configPassphrase = "")
+    {
         string Get(params string[] keys) => keys.Select(k => fields.GetValueOrDefault(k)).FirstOrDefault(v => v is not null) ?? "";
 
         var protoName = Get("Protocol Name").ToUpperInvariant();
@@ -31,7 +37,7 @@ public static class SecureCrtImporter
 
         var profile = new SessionProfile
         {
-            Name = Get("_session_name"),
+            Name = name,
             Folder = folder,
             Protocol = protocol,
             Username = Get("Username"),
@@ -40,7 +46,7 @@ public static class SecureCrtImporter
         if (protocol == ProtocolKind.Serial)
         {
             profile.SerialPortName = Get("Serial Port", "Port");
-            if (int.TryParse(Get("Baud Rate"), out var baud) && baud > 0) profile.BaudRate = baud;
+            if (ParseHexInt(Get("Baud Rate")) is { } baud and > 0) profile.BaudRate = baud;
         }
         else
         {
