@@ -21,7 +21,7 @@ public sealed class HighlightRuleSet(IReadOnlyList<HighlightRule> rules)
         new("warn", new(@"\b(warning|shutdown|blocking|listening|learning|standby)\b", Opts), 0xFBBF24),
         new("ipv4", new(@"\b(?:\d{1,3}\.){3}\d{1,3}(?:/\d{1,2})?\b", Opts), 0xFB923C),
         new("mac", new(@"\b(?:[0-9a-f]{4}\.){2}[0-9a-f]{4}\b|\b(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}\b", Opts), 0xE879F9),
-        new("interface", new(@"\b(?:Gi|Te|Fa|Hu|Fo|Eth|Po|Vlan|Lo|Tu)[A-Za-z]*\d+(?:/\d+)*(?:\.\d+)?\b", Opts), 0x38BDF8),
+        new("interface", new(@"\b(?:Gi|Te|Fa|Hu|Fo|Eth|Po|Vlan|Lo|Tu)[A-Za-z]*\d+(?:/\d+)*(?:\.\d+)?\b", Opts), 0x6FB6F5),
     ]);
 
     public TerminalRow Apply(TerminalRow row, int defaultForeground)

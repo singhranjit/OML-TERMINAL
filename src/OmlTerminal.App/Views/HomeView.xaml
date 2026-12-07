@@ -11,7 +11,7 @@
             <Ellipse Width="900" Height="420" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,-220,0,0" IsHitTestVisible="False" Opacity="0.35">
                 <Ellipse.Fill>
                     <RadialGradientBrush>
-                        <GradientStop Color="#5538BDF8" Offset="0" />
+                        <GradientStop Color="#556FB6F5" Offset="0" />
                         <GradientStop Color="#22A78BFA" Offset="0.5" />
                         <GradientStop Color="#00000000" Offset="1" />
                     </RadialGradientBrush>

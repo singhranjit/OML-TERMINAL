@@ -17,7 +17,7 @@ public static class Ui
     public static readonly FontFamily Mono = new(TerminalView.DefaultFontFamily);
 
     public static readonly IBrush Mint = Solid(0x34D399), Rose = Solid(0xFB7185), Amber = Solid(0xFBBF24),
-        Violet = Solid(0xA78BFA), Sky = Solid(0x38BDF8), Orange = Solid(0xFB923C), Muted = Solid(0x8B949E),
+        Violet = Solid(0xA78BFA), Sky = Solid(0x6FB6F5), Orange = Solid(0xFB923C), Muted = Solid(0x8B949E),
         CardBack = Solid(0x15181D), CardBorder = Solid(0x262B33);
 
     public static IBrush Solid(int rgb) => new SolidColorBrush(Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb)).ToImmutable();

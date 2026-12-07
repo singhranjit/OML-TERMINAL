@@ -96,7 +96,7 @@
         <TextBlock x:Name="ErrorText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="#FECDD3" />
       </DockPanel>
     </Border>
-    <Border x:Name="UpdateBar" DockPanel.Dock="Top" IsVisible="False" Background="#14283A" BorderBrush="#38BDF8" BorderThickness="0,0,0,1" Padding="12,6">
+    <Border x:Name="UpdateBar" DockPanel.Dock="Top" IsVisible="False" Background="#14283A" BorderBrush="#6FB6F5" BorderThickness="0,0,0,1" Padding="12,6">
       <DockPanel>
         <Button DockPanel.Dock="Right" Content="×" Padding="8,0" Background="Transparent" Click="UpdateClose_Click" />
         <Button DockPanel.Dock="Right" Content="Skip this version" Padding="8,2" Margin="8,0,0,0" Click="UpdateSkip_Click" />

@@ -15,6 +15,8 @@ All notable changes to OML Terminal. Downloads: [omllabs.com/downloads](https://
 
 ## Unreleased (desktop app)
 
+- Changed: theme colors follow the new logo on Windows and Linux. The sky-blue accent is now the logo's Core Blue; the light
+  theme uses the logo's darker orange and blue on near-white, with graphite terminals.
 - New (core): the same session import, SFTP/SCP server, FTP and TFTP hardening and network tools as OML-Terminal-WEB 0.3.0.
 - New: File menu entries "From Other Programs (files)" and "(folder)" on Linux and macOS. The Windows screen has the same
   entries but has not been built or tried yet.

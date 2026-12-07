@@ -8,19 +8,19 @@
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
             </ResourceDictionary.MergedDictionaries>
 
-            <Color x:Key="SystemAccentColor">#38BDF8</Color>
-            <Color x:Key="SystemAccentColorLight1">#7DD3FC</Color>
-            <Color x:Key="SystemAccentColorLight2">#BAE6FD</Color>
-            <Color x:Key="SystemAccentColorLight3">#E0F2FE</Color>
-            <Color x:Key="SystemAccentColorDark1">#0EA5E9</Color>
-            <Color x:Key="SystemAccentColorDark2">#0284C7</Color>
-            <Color x:Key="SystemAccentColorDark3">#0369A1</Color>
+            <Color x:Key="SystemAccentColor">#6FB6F5</Color>
+            <Color x:Key="SystemAccentColorLight1">#9ACBF8</Color>
+            <Color x:Key="SystemAccentColorLight2">#C4E0FB</Color>
+            <Color x:Key="SystemAccentColorLight3">#DCEEFF</Color>
+            <Color x:Key="SystemAccentColorDark1">#4F9BE0</Color>
+            <Color x:Key="SystemAccentColorDark2">#3B7FC4</Color>
+            <Color x:Key="SystemAccentColorDark3">#1F6BB0</Color>
 
             <!-- Brand -->
             <Color x:Key="OmlOrange">#F97316</Color>
-            <Color x:Key="OmlSky">#38BDF8</Color>
+            <Color x:Key="OmlSky">#6FB6F5</Color>
             <SolidColorBrush x:Key="OmlOrangeBrush" Color="#F97316" />
-            <SolidColorBrush x:Key="OmlSkyBrush" Color="#38BDF8" />
+            <SolidColorBrush x:Key="OmlSkyBrush" Color="#6FB6F5" />
 
             <!-- Surfaces - layered neutral black, each tier a touch lighter so panels actually read as separate -->
             <SolidColorBrush x:Key="AppBackgroundBrush" Color="#000000" />
@@ -35,8 +35,8 @@
             <SolidColorBrush x:Key="OmlOrangeSubtleBrush" Color="#26F97316" />
             <SolidColorBrush x:Key="OmlOrangeBorderBrush" Color="#66F97316" />
             <SolidColorBrush x:Key="OmlOrangeBorderSubtleBrush" Color="#55F97316" />
-            <SolidColorBrush x:Key="BadgeBackgroundBrush" Color="#2038BDF8" />
-            <SolidColorBrush x:Key="BadgeBorderBrush" Color="#5538BDF8" />
+            <SolidColorBrush x:Key="BadgeBackgroundBrush" Color="#206FB6F5" />
+            <SolidColorBrush x:Key="BadgeBorderBrush" Color="#556FB6F5" />
 
             <!-- Connection status - four distinct states. "Connecting" and "disconnected/error" were previously
                  collapsed onto the same orange, which made a session that was still handshaking look identical to
@@ -49,12 +49,12 @@
             <LinearGradientBrush x:Key="BrandGradientBrush" StartPoint="0,0" EndPoint="1,0">
                 <GradientStop Color="#F97316" Offset="0" />
                 <GradientStop Color="#FB923C" Offset="0.35" />
-                <GradientStop Color="#38BDF8" Offset="0.75" />
-                <GradientStop Color="#7DD3FC" Offset="1" />
+                <GradientStop Color="#6FB6F5" Offset="0.75" />
+                <GradientStop Color="#9ACBF8" Offset="1" />
             </LinearGradientBrush>
 
             <LinearGradientBrush x:Key="GlowBorderBrush" StartPoint="0,0" EndPoint="1,1">
-                <GradientStop Color="#6638BDF8" Offset="0" />
+                <GradientStop Color="#666FB6F5" Offset="0" />
                 <GradientStop Color="#33A78BFA" Offset="0.5" />
                 <GradientStop Color="#55F97316" Offset="1" />
             </LinearGradientBrush>
@@ -146,7 +146,7 @@
                 </LinearGradientBrush.RelativeTransform>
                 <LinearGradientBrush.GradientStops>
                     <GradientStop Offset="1.0" Color="Transparent" />
-                    <GradientStop Offset="1.0" Color="#38BDF8" />
+                    <GradientStop Offset="1.0" Color="#6FB6F5" />
                 </LinearGradientBrush.GradientStops>
             </LinearGradientBrush>
 
@@ -168,8 +168,8 @@
             <SolidColorBrush x:Key="ToolbarLabelBrush" Color="#C8C8C8" />
 
             <LinearGradientBrush x:Key="HeaderGlowBrush" StartPoint="0,0" EndPoint="1,0">
-                <GradientStop Color="#0038BDF8" Offset="0" />
-                <GradientStop Color="#8838BDF8" Offset="0.3" />
+                <GradientStop Color="#006FB6F5" Offset="0" />
+                <GradientStop Color="#886FB6F5" Offset="0.3" />
                 <GradientStop Color="#88A78BFA" Offset="0.6" />
                 <GradientStop Color="#00F97316" Offset="1" />
             </LinearGradientBrush>

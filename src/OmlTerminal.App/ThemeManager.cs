@@ -24,8 +24,8 @@ public static class ThemeManager
     // key -> (dark, light), ARGB hex. Names describe the role; both themes keep the same hierarchy (app < panel < card).
     private static readonly (string Key, string Dark, string Light)[] Solids =
     [
-        ("TerminalBackgroundBrush", "#000000", "#05070C"),
-        ("AppBackgroundBrush", "#000000", "#EDF0F5"),
+        ("TerminalBackgroundBrush", "#000000", "#090B10"),
+        ("AppBackgroundBrush", "#000000", "#F4F5F7"),
         ("PanelBrush", "#0A0A0A", "#F6F8FB"),
         ("CardBrush", "#111111", "#FFFFFF"),
         ("CardHoverBrush", "#1C1C1C", "#E8EFF9"),
@@ -34,17 +34,17 @@ public static class ThemeManager
         ("ToolbarBrush", "#050505", "#F9FAFC"),
         ("InputSurfaceBrush", "#0A0A0A", "#FFFFFF"),
         ("ToolbarLabelBrush", "#C8C8C8", "#334155"),
-        ("OmlOrangeBrush", "#F97316", "#EA580C"),
-        ("OmlSkyBrush", "#38BDF8", "#0369A1"),
+        ("OmlOrangeBrush", "#F97316", "#EA680C"),
+        ("OmlSkyBrush", "#6FB6F5", "#1F6BB0"),
         ("OmlVioletBrush", "#A78BFA", "#6D28D9"),
         ("OmlMintBrush", "#34D399", "#047857"),
         ("OmlRoseBrush", "#FB7185", "#BE123C"),
         ("OmlAmberBrush", "#FBBF24", "#B45309"),
-        ("OmlOrangeSubtleBrush", "#26F97316", "#1AEA580C"),
-        ("OmlOrangeBorderBrush", "#66F97316", "#66EA580C"),
-        ("OmlOrangeBorderSubtleBrush", "#55F97316", "#55EA580C"),
-        ("BadgeBackgroundBrush", "#2038BDF8", "#1A0369A1"),
-        ("BadgeBorderBrush", "#5538BDF8", "#550369A1"),
+        ("OmlOrangeSubtleBrush", "#26F97316", "#1AEA680C"),
+        ("OmlOrangeBorderBrush", "#66F97316", "#66EA680C"),
+        ("OmlOrangeBorderSubtleBrush", "#55F97316", "#55EA680C"),
+        ("BadgeBackgroundBrush", "#206FB6F5", "#1A1F6BB0"),
+        ("BadgeBorderBrush", "#556FB6F5", "#551F6BB0"),
         ("StatusConnectedBrush", "#22C55E", "#15803D"),
         ("StatusConnectingBrush", "#F59E0B", "#B45309"),
         ("StatusErrorBrush", "#EF4444", "#DC2626"),
@@ -52,8 +52,8 @@ public static class ThemeManager
         ("TabViewItemHeaderBackgroundSelected", "#111111", "#FFFFFF"),
         ("TabViewItemHeaderBackgroundPointerOver", "#1C1C1C", "#E8EFF9"),
         ("TabViewItemHeaderForeground", "#9A9A9A", "#5B6B84"),
-        ("TabViewItemHeaderForegroundSelected", "#F5F5F5", "#0F172A"),
-        ("TabViewItemHeaderForegroundPointerOver", "#F5F5F5", "#0F172A"),
+        ("TabViewItemHeaderForegroundSelected", "#F5F5F5", "#0B0D12"),
+        ("TabViewItemHeaderForegroundPointerOver", "#F5F5F5", "#0B0D12"),
         ("ListViewItemBackgroundPointerOver", "#161616", "#E8EFF9"),
         ("ListViewItemBackgroundSelected", "#1E1E1E", "#DCE8F7"),
         ("ListViewItemBackgroundSelectedPointerOver", "#262626", "#D0E0F4"),
@@ -62,20 +62,20 @@ public static class ThemeManager
     // key -> gradient stop colours (dark, light), in stop order.
     private static readonly (string Key, string[] Dark, string[] Light)[] Gradients =
     [
-        ("BrandGradientBrush", ["#F97316", "#FB923C", "#38BDF8", "#7DD3FC"], ["#EA580C", "#F97316", "#0284C7", "#0369A1"]),
-        ("GlowBorderBrush", ["#6638BDF8", "#33A78BFA", "#55F97316"], ["#660284C7", "#336D28D9", "#55EA580C"]),
-        ("HeaderGlowBrush", ["#0038BDF8", "#8838BDF8", "#88A78BFA", "#00F97316"], ["#000284C7", "#880284C7", "#886D28D9", "#00EA580C"]),
+        ("BrandGradientBrush", ["#F97316", "#FB923C", "#6FB6F5", "#9ACBF8"], ["#EA680C", "#F97316", "#3B7FC4", "#1F6BB0"]),
+        ("GlowBorderBrush", ["#666FB6F5", "#33A78BFA", "#55F97316"], ["#663B7FC4", "#336D28D9", "#55EA680C"]),
+        ("HeaderGlowBrush", ["#006FB6F5", "#886FB6F5", "#88A78BFA", "#00F97316"], ["#003B7FC4", "#883B7FC4", "#886D28D9", "#00EA680C"]),
     ];
 
     private static readonly (string Key, string Dark, string Light)[] Accents =
     [
-        ("SystemAccentColor", "#38BDF8", "#0284C7"),
-        ("SystemAccentColorLight1", "#7DD3FC", "#0EA5E9"),
-        ("SystemAccentColorLight2", "#BAE6FD", "#38BDF8"),
-        ("SystemAccentColorLight3", "#E0F2FE", "#7DD3FC"),
-        ("SystemAccentColorDark1", "#0EA5E9", "#0369A1"),
-        ("SystemAccentColorDark2", "#0284C7", "#075985"),
-        ("SystemAccentColorDark3", "#0369A1", "#0C4A6E"),
+        ("SystemAccentColor", "#6FB6F5", "#3B7FC4"),
+        ("SystemAccentColorLight1", "#9ACBF8", "#4F9BE0"),
+        ("SystemAccentColorLight2", "#C4E0FB", "#6FB6F5"),
+        ("SystemAccentColorLight3", "#DCEEFF", "#9ACBF8"),
+        ("SystemAccentColorDark1", "#4F9BE0", "#1F6BB0"),
+        ("SystemAccentColorDark2", "#3B7FC4", "#1B568F"),
+        ("SystemAccentColorDark3", "#1F6BB0", "#174772"),
     ];
 
     public static string Normalize(string? mode) =>
@@ -104,7 +104,7 @@ public static class ThemeManager
             }
         foreach (var (key, d, l) in Accents) res[key] = Parse(IsLight ? l : d);
         if (res.TryGetValue("TabViewSelectedItemBorderBrush", out var t) && t is GradientBrush tg && tg.GradientStops.Count > 1)
-            tg.GradientStops[1].Color = Parse(IsLight ? "#0284C7" : "#38BDF8");
+            tg.GradientStops[1].Color = Parse(IsLight ? "#3B7FC4" : "#6FB6F5");
     }
 
     /// <summary>Changes the mode at runtime and re-applies everything.</summary>

@@ -3,7 +3,7 @@
              x:Class="OmlTerminal.Desktop.App"
              RequestedThemeVariant="Dark">
   <Application.Resources>
-    <SolidColorBrush x:Key="OmlAccent" Color="#38BDF8" />
+    <SolidColorBrush x:Key="OmlAccent" Color="#6FB6F5" />
     <SolidColorBrush x:Key="OmlSidebar" Color="#111418" />
     <SolidColorBrush x:Key="OmlSurface" Color="#0C0C0C" />
     <SolidColorBrush x:Key="OmlBorder" Color="#262B33" />
@@ -12,25 +12,25 @@
   <Application.Styles>
     <FluentTheme>
       <FluentTheme.Palettes>
-        <ColorPaletteResources x:Key="Dark" Accent="#38BDF8" RegionColor="#15181D" />
+        <ColorPaletteResources x:Key="Dark" Accent="#6FB6F5" RegionColor="#15181D" />
       </FluentTheme.Palettes>
     </FluentTheme>
     <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
     <!-- Selection is a tint, not a solid accent fill: rows carry coloured status text that must stay readable. -->
     <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="#3338BDF8" />
+      <Setter Property="Background" Value="#336FB6F5" />
     </Style>
     <Style Selector="ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="#4438BDF8" />
+      <Setter Property="Background" Value="#446FB6F5" />
     </Style>
     <Style Selector="TreeViewItem:selected /template/ Border#PART_LayoutRoot">
-      <Setter Property="Background" Value="#3338BDF8" />
+      <Setter Property="Background" Value="#336FB6F5" />
     </Style>
     <Style Selector="TreeViewItem:selected:pointerover /template/ Border#PART_LayoutRoot">
-      <Setter Property="Background" Value="#4438BDF8" />
+      <Setter Property="Background" Value="#446FB6F5" />
     </Style>
     <Style Selector="DataGridRow:selected /template/ Rectangle#BackgroundRectangle">
-      <Setter Property="Fill" Value="#38BDF8" />
+      <Setter Property="Fill" Value="#6FB6F5" />
       <Setter Property="Opacity" Value="0.22" />
     </Style>
     <!-- Compact table headers: tool tables have many narrow numeric columns -->

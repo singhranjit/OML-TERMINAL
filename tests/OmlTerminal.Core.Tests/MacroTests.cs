@@ -152,7 +152,7 @@ public class HighlightTests
 
         Assert.Equal(Text(row), Text(result));
         var byText = result.Runs.Where(r => r.Fg != 0xD4D4D4).ToDictionary(r => r.Text, r => r);
-        Assert.Equal(0x38BDF8, byText["Gi1/0/1"].Fg);
+        Assert.Equal(0x6FB6F5, byText["Gi1/0/1"].Fg);
         Assert.Equal(0x4ADE80, byText["up"].Fg);
         Assert.Equal(0xF87171, byText["down"].Fg);
         Assert.True(byText["down"].Bold);
